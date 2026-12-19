@@ -145,6 +145,7 @@ kbd { font-family: var(--f-data); font-size: 11px; font-weight: 400; letter-spac
 .inf-help { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; font-size: 13px; }
 .top .inf-why { max-width: 160px; }
 .inf-rules li { margin: 2px 0; }
+.inf-next-p { margin: 10px 0 0; padding: 6px 10px; background: var(--deck); border: 1px solid var(--rule); border-radius: 8px; }
 
 .stage { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; min-height: 0; }
 .theatre { position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 8px; }
@@ -196,6 +197,27 @@ kbd { font-family: var(--f-data); font-size: 11px; font-weight: 400; letter-spac
 .fd-sum li.good { border-left-color: var(--good); } .fd-sum li.bad { border-left-color: var(--crit); }
 .fd-sum li span { color: var(--mute); }
 .fd-sum p { margin: 0; }
+/* "What changed" (17 Nov): the player's choices first, then the world; each line "what → moves", numbers with their
+   sign and colour (and a word for screen readers), what comes later and why in a quieter tone */
+.fd-sum .fd-sum-g { margin: 5px 0 2px; font-family: var(--f-data); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.fd-sum .fd-sum-h + .fd-sum-g { margin-top: 0; }
+.fd-sum li.fd-c { border-left-color: var(--ink); }
+.fd-sum li.fd-c.fc-later { border-left-style: dashed; }
+.fd-sum li .fd-what { color: var(--ink); font-weight: 600; }
+.fd-sum li .fd-ar { color: var(--mute); }
+.fd-sum li .mv { color: var(--ink); }
+.fd-sum li .mv.bad { color: var(--crit-text); }
+/* a move: the card faces' badge, smaller (the gauge's icon and the number with its sign) */
+.fxi.sm { min-height: 0; padding: 0 4px 0 3px; border-radius: 5px; line-height: 1.25; vertical-align: 1px; margin: 1px 0; }
+.fxi.sm .ico { width: 13px; height: 13px; }
+.fxi.sm .fxi-v { font-size: 12px; }
+.fxi.sm .fxi-w { font-size: 11.5px; }
+.fd-sum li .fxi.sm span { color: inherit; }
+.fd-sum .fxi.sm + .fxi.sm, .fd-sum .fxi.sm + .sr-only + .fxi.sm { margin-left: 3px; }
+.fd-sum li .fd-res { font-size: .86em; font-weight: 600; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.fd-sum li .fd-res.ok { color: var(--good); background: color-mix(in srgb, var(--good) 13%, transparent); }
+.fd-sum li .fd-res.no { color: var(--crit-text); background: color-mix(in srgb, var(--crit) 14%, transparent); }
+.fd-sum li .fd-lt, .fd-sum li .fd-why { color: var(--mute); }
 /* map: what a feed item points at, and protests */
 .m-over .hl { outline: 3px solid var(--warn); outline-offset: 3px; }
 .burst.calm .burst-ring { stroke: var(--align); }
@@ -641,6 +663,8 @@ body.jolt .mapwrap { animation: jolt .5s ease; }
 .dk-thr li.soon .dk-thr-p { color: var(--good); }
 .dk-sel { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13px; line-height: 1.38; }
 .dk-sel p { margin: 0; }
+.dk-later { list-style: none; margin: 4px 0 0; padding: 0; color: var(--mute); }
+.dk-later b { color: var(--ink); font-weight: 600; }
 @media (min-width: 1000px) and (max-width: 1199px) {
   .decide { grid-template-columns: minmax(0, 1fr) 230px; }
 }
@@ -1761,4 +1785,16 @@ kbd { opacity: .75; }
 @media (prefers-reduced-motion: reduce) {
   .pc-wrap { transition: none; }
   .pc-wrap.sel { transform: translateY(-3px); }
+}
+
+.recap ul {list-style:none;padding:0}
+.recap .fd-c {margin-block:.65rem;overflow-wrap:anywhere}
+.safety-row {display:grid;grid-template-columns: minmax(0, 1fr) 2fr 3ch;gap:.65em;align-items:center;margin:.45em 0;overflow-wrap:anywhere}
+.safety-row meter {width:100%;height:1.35rem}
+@media (max-width: 650px) {
+  .pcard .compact-hint {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .breaking .prep.yes, .recap .fd-c {animation:recognition .5s ease-out}
+ @keyframes recognition {from {transform:translateY(.25rem);background-color:#5eaa8033}}
 }

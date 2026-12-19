@@ -51,7 +51,7 @@ const lc = (x: string) => (lang() === 'de' ? x : x.replace(/^(\p{Lu})(?=\p{Ll})/
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
 
 /** A protection's or a risk's short name on the face (its full name is in the sentence for screen readers). */
-function shortName(x: ThreatId | 'job_shock' | 'chip_ban'): string {
+export function shortName(x: ThreatId | 'job_shock' | 'chip_ban'): string {
   switch (x) {
     case 'theft':
       return t('ui.fx.short.theft', 'Theft');

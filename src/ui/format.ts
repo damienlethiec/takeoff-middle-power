@@ -15,10 +15,17 @@ export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: Parent
  *  title stays in English, and in another language the link says so. */
 export function link(src: Source, text?: string): string {
   const inner = text !== undefined ? esc(text) : lang() === 'en' ? esc(src.label) : `<span lang="en">${esc(src.label)}</span>`;
-  const mark = lang() === 'en' ? '' : ` <span class="in-en">${esc(t('ui.source.inEnglish', '(in English)'))}</span>`;
+  const mark = inEnglishMark();
   if (!/^https?:\/\//i.test(src.url)) return `${inner}${mark}`;
   return `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" hreflang="en">${inner}<span class="sr-only"> ${esc(t('ui.link.newTab', '(opens in a new tab)'))}</span></a>${mark}`;
 }
+
+/** "(in English)" after a text that stays in English, in another language (empty in English). */
+export const inEnglishMark = (): string => (lang() === 'en' ? '' : ` <span class="in-en">${esc(t('ui.source.inEnglish', '(in English)'))}</span>`);
+
+/** A text that stays in English (a `basis` reference: a scenario's section, a source's title): marked lang="en" and,
+ *  in another language, followed by "(in English)", so players know it is meant to be English (R01, Polish playtest). */
+export const englishText = (text: string): string => `<span lang="en">${esc(text)}</span>${inEnglishMark()}`;
 
 /** An "Already real" box: a sourced fact. */
 export function factBox(f: Fact, label = t('ui.fact.real', 'Already real')): string {
@@ -56,10 +63,11 @@ export const provLabel = (kind: Provenance): string =>
   })[kind];
 
 /** The provenance tag (Real / From AI 2027 / From CFG / From Europe 2031 / Invented), from the content's basis. The visible word is the
- *  whole tag, so it reads the same for screen readers; the title gives the reference (in English). */
+ *  whole tag, so it reads the same for screen readers; the title gives the reference (in English, and says so). */
 export function provTag(b: Basis): string {
   const p = provenanceOf(b);
-  return `<span class="tag prov p-${p.kind}" title="${esc(basisRef(b))}">${esc(provLabel(p.kind))}</span>`;
+  const en = lang() === 'en' ? '' : ` ${t('ui.source.inEnglish', '(in English)')}`;
+  return `<span class="tag prov p-${p.kind}" title="${esc(basisRef(b) + en)}">${esc(provLabel(p.kind))}</span>`;
 }
 
 /** "Name: what", with the language's own colon (French puts a no-break space before it). */

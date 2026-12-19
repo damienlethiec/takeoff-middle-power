@@ -77,7 +77,8 @@ export interface EngineApi {
   nextIncome(state: GameState): IncomeView;
   letters(state: GameState): LetterView[];
   ending(state: GameState): EndingView;
-  /** The live feed: every round so far, the current one last; the UI reveals the current round's items at their `at`. */
+  /** The live feed: every round so far, the current one last; the UI reveals the current round's items at their `at`.
+   *  Each round's `summary` is what the world did, `yours` the player's own choices and what they did (ChoiceLine). */
   feed(state: GameState): FeedRound[];
   /** The ids of this game's headlines, voices, social events, requests and letters: what the next games should
    *  repeat less (the UI keeps the last two games' in localStorage, key takeoff.recent). */

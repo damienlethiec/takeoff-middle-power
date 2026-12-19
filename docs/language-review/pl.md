@@ -188,7 +188,8 @@ These cannot be fixed in `pl.json`; most show in English too.
 2. **Basis references are English and not in the catalog**: „Na podstawie: aiOffice: the AI Office’s evaluation
    powers (with AI 2027, …)”, „Ta prośba nawiązuje do AI 2027: AI 2027, "Late 2026: AI Takes Some Jobs".” — a raw
    source key (`aiOffice`, `aisiO1`) and straight quotes reach the player. Either mark them „(po angielsku)” or show
-   only the section title.
+   only the section title. *Done (Dec 2026)*: they stay English, now followed by „(po angielsku)”, also in the provenance tag's tooltip; the
+   source key and straight quotes were already gone (`basisRef`).
 3. **A character's role is capitalised mid-sentence**: `ui.request.sayArrives` „Léa, Twoja przyjaciółka z Lyonu,
    tłumaczka, ma prośbę” (EN „Léa, Your friend in Lyon, …”). The role needs lowering in that announcement.
 4. **Lower-case causes at the start of a line** in "What changed": „Spójność społeczna 66 → 64 protesty przeciw AI
@@ -219,3 +220,19 @@ These cannot be fixed in `pl.json`; most show in English too.
 - `threat.stage.3` stays „Tuż-tuż” (*Imminent*); „Zaraz uderzy” is clearer but longer.
 - `ui.request.tagSafety` stays „Realne bezpieczeństwo” for *Real safety work* (a short tag); „Praca nad
   bezpieczeństwem” loses *real*.
+
+## After the Polish playtest (Dec 2026)
+
+Thirteen Polish players (17 Nov 2026) found some interface wording unclear. Changes:
+
+| Where | Before | After |
+|---|---|---|
+| decisions' heading, hint, announcement (`ui.decide.title`, `.hint`, `.sayOpenGrid`) | „Zagraj karty”, „Zagraj tyle kart…” | **„Wybierz decyzje”**, „Wybierz tyle decyzji, na ile pozwala Wpływ” |
+| the decisions' buttons and stamps (`ui.decide.confirm.*`, `.none`, `.played`, `engine.blocked.played`, `ui.end.noCards`, `ui.app.held`, intro, Help) | „Zatwierdź 2 karty”, „Nie zagrywaj kart”, „Zagrana” | „Zatwierdź 2 decyzje”, **„Pomiń decyzje”**, „Zatwierdzona”; the cards themselves stay „karta” („Kliknij kartę”, „Szczegóły”) |
+| a floor under a gauge (`ui.gauge.capFloor`) | „Minimum 45: nigdy poniżej” | **„Utrzymaj co najmniej 45 pkt”** (it counts at the end, not at every moment) |
+| the cooperation zones (gauge help, tip, the gauge's caption) | „Pauza 60+, Wyścig 30–59, Rozłam poniżej 30”; caption „60+” | **„Pauza: od 60 pkt, Wyścig: 30–59 pkt, Rozłam: poniżej 30 pkt”**; caption „od 60 pkt” |
+| the locked cards' line (`ui.decide.later`) | „Jeszcze niedostępne (n)” (read as every future card) | **„Niedostępne w tej rundzie (n)”** |
+| Influence (tip, Help, the Influence dialog, the income reason) | „powyżej 4 niewykorzystany Wpływ słabnie” (read as the savings shrinking) | three steps, **Zdobywanie / Wydawanie / Odkładanie**: „gdy odłożysz ponad 4, w następnej rundzie dostaniesz 1 mniej”; reason „Odłożono ponad 4 −1” |
+| basis references (Details, Breaking news, requests' Learn more, the ending, the provenance tooltip) | English with no mark | English, followed by „(po angielsku)” |
+
+Use „pkt” with a no-break space after a gauge's number where a bare number would be unclear („od 60 pkt”).

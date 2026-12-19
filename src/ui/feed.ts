@@ -1,21 +1,31 @@
 // The live feed beside the map (v4): it replaces the journal and the report. Every item of the current six
 // months appears while the clock runs (headlines, threats, voices, a friend's letter in full with their portrait,
 // leaks, events, requests), then the
-// player's decisions with what they changed. At the end of the six months, "What changed" (the three biggest
-// changes with their cause) sits at the top. Two tabs: "This round" and "Earlier" (earlier rounds by date).
+// player's decisions with what they changed. At the end of the six months, "What changed" sits at the top (playtest of
+// 17 Nov: players did not see what their own choices did): first "Your choices", each as choice → what it moved now →
+// what it will move later (with its round) → why, when there is a reason to give (a delayed cost landing, diplomacy that
+// failed); the decisions that closed the round before are listed there, since they shaped these six months, and a
+// delayed cost says which earlier choice caused it ("Later cost of …, round 3"). Then, apart, "The world": the
+// biggest changes the player did not choose, with their cause. Numbers now (the player has decided); a card that
+// could fail says whether it worked. Two tabs: "This round" and "Earlier" (earlier rounds by date).
 // Items are real buttons: clicking one highlights it on the map; clicking a map pin highlights its item here.
 // On phones the feed sits under the map with all of this round's items; tablets and desktops keep it beside the map.
 // Announcements stay with the app (it already announces each item once, politely).
 // Each item carries a provenance tag in words (Real / From AI 2027 / From CFG / Invented), never colour alone.
 // Focus (26 Oct): what bears on a gauge or the next decision (Breaking news, threats, milestones, leaks, requests,
 // letters, social events, decisions) stays prominent; flavour (headlines and voices that change nothing) is drawn
-// lighter, and beyond the latest one of a round (when two or more are left) it folds into "+5 more headlines", a real disclosure button. Folded
+// lighter, and beyond the latest one of a round (when two or more are left; all of it once the six months are over) it
+// folds into "+5 more headlines", a real disclosure button. Folded
 // items stay in the page (a map pin opens their group) and are still announced as they arrive.
 
-import type { Change, FeedItem, FeedRound, SocialKind } from '../engine/types';
-import { t, tn, tr, ucFirst } from '../i18n';
+import type { Change, ChoiceLine, FeedItem, FeedRound, GaugeKey, Move, SocialKind } from '../engine/types';
+import { GAUGE_LABEL } from '../data/copy';
+import { changeMove } from '../data/effects';
+import { plain, t, tc, th, tn, tpl, tr, ucFirst } from '../i18n';
+import { fill } from '../i18n/match';
 import { reducedMotion } from './a11y';
-import { esc, provTag } from './format';
+import { ICON, esc, provTag, signed } from './format';
+import { GICON, shortName } from './fx';
 import { friendPortrait } from './friends';
 
 const I = (d: string) => `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
@@ -47,7 +57,9 @@ export const itemIcon = (x: { kind: FeedItem['kind']; social?: { kind: SocialKin
 
 /** Flavour: a headline or a voice that moves nothing. */
 export const isFlavour = (x: FeedItem) => (x.kind === 'headline' || x.kind === 'voice') && !x.detail && x.tone === 0;
-/** How many of a round's flavour items stay in view before the rest fold. */
+/** How many of a round's flavour items stay in view before the rest fold: one while the clock runs; none once the six
+ *  months are over and "What changed" tops the round (17 Nov: what the player's choices did takes their place, so the
+ *  round reads no longer than before). */
 const FLAVOUR_SHOWN = 1;
 
 export interface FeedHandlers {
@@ -143,10 +155,10 @@ export class Feed {
     const keep = this.focusedId();
     if (sig !== this.shownSig) {
       this.shownSig = sig;
-      const summary = done && cur ? this.summary(cur.summary, 'h3') : '';
+      const summary = done && cur ? this.summary(cur, 'h3') : '';
       const list = [...items].reverse();
       this.now.innerHTML = `${summary}<h3 class="feed-date">${esc(cur ? tr(cur.date) : t('ui.feed.before', 'Before the first round'))}</h3>${
-        list.length ? this.list(list, `now-${cur?.round ?? 0}`) : `<p class="muted small">${esc(t('ui.feed.nothing', 'Nothing yet: news appears here as the six months play out.'))}</p>`
+        list.length ? this.list(list, `now-${cur?.round ?? 0}`, done) : `<p class="muted small">${esc(t('ui.feed.nothing', 'Nothing yet: news appears here as the six months play out.'))}</p>`
       }`;
     }
     const earlier = rounds.slice(0, -1).reverse();
@@ -157,8 +169,8 @@ export class Feed {
         ? earlier
             .map(
               (r) => `<section class="feed-round" aria-labelledby="fr-${r.round}"><h3 class="feed-date" id="fr-${r.round}">${esc(t('ui.feed.dateRound', '{date} · round {round}', { date: tr(r.date), round: r.round }))}</h3>
-                ${this.summary(r.summary)}
-                ${this.list([...r.items].reverse(), `past-${r.round}`)}</section>`,
+                ${this.summary(r)}
+                ${this.list([...r.items].reverse(), `past-${r.round}`, true)}</section>`,
             )
             .join('')
         : `<p class="muted small">${esc(t('ui.feed.earlier', 'Earlier rounds appear here.'))}</p>`;
@@ -172,19 +184,26 @@ export class Feed {
     return a && this.el.contains(a) ? (a.dataset.id ?? null) : null;
   }
 
-  private summary(list: Change[], h = 'h4'): string {
+  /** "What changed": the player's own choices first (choice → now → later → why), then what the world did. */
+  private summary(r: FeedRound, h = 'h4'): string {
     const title = esc(t('ui.feed.changed', 'What changed'));
-    if (!list.length) return `<section class="fd-sum" aria-label="${title}"><${h} class="fd-sum-h">${title}</${h}><p class="muted small">${esc(t('ui.feed.quiet', 'A quiet six months: only the usual drift as the race goes on.'))}</p></section>`;
-    return `<section class="fd-sum" aria-label="${title}"><${h} class="fd-sum-h">${title}</${h}><ul>${list
-      .map((c) => `<li class="${c.tone > 0 ? 'good' : c.tone < 0 ? 'bad' : 'flat'}"><b class="num">${esc(tr(c.text))}</b><span class="sr-only">.</span> <span>${esc(ucFirst(tr(c.cause)))}</span><span class="sr-only">${c.tone > 0 ? ` ${esc(t('ui.feed.good', '(good for you)'))}` : c.tone < 0 ? ` ${esc(t('ui.feed.bad', '(bad for you)'))}` : ''}</span></li>`)
-      .join('')}</ul></section>`;
+    const sub = h === 'h3' ? 'h4' : 'h5';
+    const mine = r.yours ?? [];
+    const world = worldLines(r.summary);
+    if (!mine.length && !world.length)
+      return `<section class="fd-sum" aria-label="${title}"><${h} class="fd-sum-h">${title}</${h}><p class="muted small">${esc(t('ui.feed.quiet', 'A quiet six months: only the usual drift as the race goes on.'))}</p></section>`;
+    const group = (name: string, cls: string, items: string[]) =>
+      items.length ? `<${sub} class="fd-sum-g">${esc(name)}</${sub}><ul class="${cls}">${items.join('')}</ul>` : '';
+    return `<section class="fd-sum" aria-label="${title}"><${h} class="fd-sum-h">${title}</${h}>${group(t('ui.feed.yours', 'Your choices'), 'fd-you', mine.map(choiceHtml))}${group(t('ui.feed.world', 'The world'), 'fd-world', world.map(worldHtml))}</section>`;
   }
 
-  /** A round's items, newest first: what matters in full, flavour lighter, and flavour beyond the latest one folded. */
-  private list(items: FeedItem[], key: string): string {
+  /** A round's items, newest first: what matters in full, flavour lighter, and flavour beyond the latest one folded
+   *  (all of it once the round is over: `done`). */
+  private list(items: FeedItem[], key: string, done = false): string {
     const flavour = items.filter(isFlavour);
-    // folding a single line would save nothing: fold only from two
-    const folded = new Set(flavour.length > FLAVOUR_SHOWN + 1 ? flavour.slice(FLAVOUR_SHOWN).map((x) => x.id) : []);
+    const shownN = done ? 0 : FLAVOUR_SHOWN;
+    // folding a single line under a button saves little while the clock runs: fold only from two then
+    const folded = new Set(flavour.length > shownN + (done ? 0 : 1) ? flavour.slice(shownN).map((x) => x.id) : []);
     const shown = items.filter((x) => !folded.has(x.id));
     const rest = items.filter((x) => folded.has(x.id));
     const open = this.open.has(key) || rest.some((x) => x.id === this.selected);
@@ -283,4 +302,127 @@ function foldLabel(n: number, what: FoldWhat, open: boolean): string {
   if (what === 'headlines')
     return open ? tn('ui.feed.hideHeadlines', n, { one: 'Hide {n} headline', other: 'Hide {n} headlines' }) : tn('ui.feed.moreHeadlines', n, { one: '+{n} more headline', other: '+{n} more headlines' });
   return open ? tn('ui.feed.hideVoices', n, { one: 'Hide {n} voice', other: 'Hide {n} voices' }) : tn('ui.feed.moreVoices', n, { one: '+{n} more voice', other: '+{n} more voices' });
+}
+
+// ------------------------------------------------------------------ "What changed"
+
+const gaugeName = (k: GaugeKey) => plain(tc(`gauge.${k}.label`, GAUGE_LABEL[k]));
+
+/** One move in words, for screen readers (and the tooltip): "US–China cooperation +3", "AI safety verified +4". */
+function moveWords(m: Move): string {
+  const n = signed(m.delta);
+  switch (m.key) {
+    case 'truth':
+    case 'protects':
+    case 'grows':
+    case 'text':
+      return ucFirst(tr(m.text ?? ''));
+    case 'europeAi':
+      return tpl('engine.europeAi.becomes', { ai: m.to === 'open' ? t('ui.europeAi.open', 'Open') : t('ui.europeAi.dependent', 'Dependent') });
+    case 'influence':
+      return tpl('engine.labelNumber', { label: t('ui.influence.name', 'Influence'), n });
+    // the same words as a request's answer once answered
+    case 'margin':
+      return tpl('engine.safety.verifiedBy', { n });
+    case 'confidence':
+      return m.audited ? tpl('engine.labelNumber', { label: gaugeName('confidence'), n: tpl('engine.safety.audited', { n }) }) : tpl('engine.safety.claimedBy', { n });
+    default:
+      return tpl('engine.labelNumber', { label: gaugeName(m.key), n });
+  }
+}
+
+/** What shows: the gauge's icon and the number with its sign, as on the gauges and the cards' faces (AI safety by its
+ *  verified part; what the labs claim and the hidden real safety marked as such, never a number for the latter). */
+function moveVisual(m: Move): string {
+  const v = (x: string, cls = 'fxi-v') => `<span class="${cls}">${esc(x)}</span>`;
+  const n = signed(m.delta);
+  switch (m.key) {
+    case 'truth':
+      return `${GICON.truth}${v('↑')}`;
+    case 'protects':
+      return `${GICON.shield}${v(m.threat ? shortName(m.threat) : '', 'fxi-v fxi-w')}`;
+    case 'grows':
+      return `${ICON.alert}${v(m.threat ? shortName(m.threat) : '', 'fxi-v fxi-w')}${v('↑')}`;
+    case 'text':
+      return v(ucFirst(tr(m.text ?? '')), 'fxi-v fxi-w');
+    case 'europeAi':
+      return `${GICON.europeAi}${v(`→ ${m.to === 'open' ? t('ui.europeAi.open', 'Open') : t('ui.europeAi.dependent', 'Dependent')}`, 'fxi-v fxi-w')}`;
+    case 'influence':
+      return `${ICON.influence}${v(n)}`;
+    case 'margin':
+      return `${GICON.confidence}${v(n)}`;
+    case 'confidence':
+      return `${m.audited ? GICON.eye : ''}${GICON.confidence}${v(n)}${v(m.audited ? t('ui.feed.auditedShort', 'audited') : t('ui.feed.claimedShort', 'claimed'), 'fxi-v fxi-x')}`;
+    default:
+      return `${GICON[m.key]}${v(n)}`;
+  }
+}
+
+/** One move: its icon and number for the eye (its words as a tooltip), its words and "better" / "worse" for screen readers. */
+function moveHtml(m: Move): string {
+  const said = moveWords(m);
+  const word = m.tone > 0 ? t('ui.impact.better', 'better') : m.tone < 0 ? t('ui.impact.worse', 'worse') : '';
+  return `<span class="fxi sm ${m.tone > 0 ? 'good' : m.tone < 0 ? 'bad' : 'flat'}" title="${esc(said)}"><span class="fxi-in" aria-hidden="true">${moveVisual(m)}</span><span class="sr-only">${esc(said)}${word ? ` (${esc(word)})` : ''}</span></span>`;
+}
+
+const movesHtml = (list: Move[]) => (list.length ? list.map(moveHtml).join('<span class="sr-only">, </span>') : `<span class="mv">${esc(tr('No visible change'))}</span>`);
+/** "→" for the eye, a pause for screen readers. */
+const ARROW = `<span class="fd-ar" aria-hidden="true">→</span><span class="sr-only">:</span>`;
+const dot = (html: string, cls: string) => `<span class="${cls}"><span aria-hidden="true"> · </span><span class="sr-only">. </span>${html}</span>`;
+
+/** "Later (round 5): Social cohesion −4", in the same words as a request's answer after the player answered; the
+ *  same cost two rounds running reads "Later (rounds 5–6): Influence −1". */
+function laterHtml(later: ChoiceLine['later']): string {
+  const sig = (l: ChoiceLine['later'][number]) => l.moves.map((m) => `${m.key}${m.delta}`).join();
+  const runs: { from: number; to: number; moves: Move[] }[] = [];
+  for (const l of later) {
+    const last = runs.at(-1);
+    if (last && last.to + 1 === l.round && sig({ round: 0, moves: last.moves }) === sig(l)) last.to = l.round;
+    else runs.push({ from: l.round, to: l.round, moves: l.moves });
+  }
+  return runs
+    .map((r) =>
+      r.from === r.to
+        ? fill(esc(tpl('engine.answer.laterRound', { n: '{n}', list: '{list}' })), { n: String(r.from), list: movesHtml(r.moves) })
+        : th('ui.feed.laterRounds', 'Later (rounds {lo}–{top}): {list}', { lo: String(r.from), top: String(r.to), list: movesHtml(r.moves) }),
+    )
+    .map((h) => dot(h, 'fd-lt'))
+    .join('');
+}
+
+/** A choice: what it is (and, for a card that could fail, whether it worked) → what it moved now → later → why. */
+export function choiceHtml(c: ChoiceLine): string {
+  const what =
+    c.kind === 'later'
+      ? c.now.some((m) => m.tone < 0)
+        ? t('ui.feed.laterCost', 'Later cost of {choice}, round {n}', { choice: tr(c.choice), n: c.round })
+        : t('ui.feed.laterEffect', 'Later effect of {choice}, round {n}', { choice: tr(c.choice), n: c.round })
+      : tr(c.choice);
+  const result =
+    c.result === 'worked'
+      ? ` <span class="fd-res ok">${esc(t('ui.feed.worked', 'worked'))}</span>`
+      : c.result === 'failed'
+        ? ` <span class="fd-res no">${esc(t('ui.feed.failed', 'did not work'))}</span>`
+        : '';
+  const now = c.result === 'failed' ? `<span class="mv bad">${esc(t('ui.feed.spent', 'Influence spent'))}</span>` : movesHtml(c.now);
+  const later = laterHtml(c.later);
+  const why = c.why ? dot(esc(ucFirst(tr(c.why))), 'fd-why') : '';
+  return `<li class="fd-c fc-${c.kind}"><span class="fd-what">${esc(what)}</span>${result} ${ARROW} ${now}${later}${why}</li>`;
+}
+
+/** What the world did: the round's biggest changes the player did not choose, one line per cause. */
+function worldLines(list: Change[]): { cause: string; moves: Move[]; tone: number }[] {
+  const out: { cause: string; moves: Move[]; tone: number }[] = [];
+  for (const c of list) {
+    const m = changeMove(c);
+    if (!m) continue;
+    const line = out.find((x) => x.cause === c.cause) ?? out[out.push({ cause: c.cause, moves: [], tone: 0 }) - 1];
+    line.moves.push(m);
+  }
+  for (const x of out) x.tone = x.moves.every((m) => m.tone > 0) ? 1 : x.moves.every((m) => m.tone < 0) ? -1 : 0;
+  return out;
+}
+
+function worldHtml(x: { cause: string; moves: Move[]; tone: number }): string {
+  return `<li class="${x.tone > 0 ? 'good' : x.tone < 0 ? 'bad' : 'flat'}"><span class="fd-what">${esc(ucFirst(tr(x.cause)))}</span> ${ARROW} ${movesHtml(x.moves)}</li>`;
 }

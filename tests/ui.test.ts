@@ -2,7 +2,9 @@
 // Rendering helpers: everything reaching innerHTML is escaped, links are http(s) only, gains and losses carry words.
 
 import { describe, expect, it } from 'vitest';
-import { chips, esc, factBox, impactLine, link } from '../src/ui/format';
+import { chips, englishText, esc, factBox, impactLine, link, provTag } from '../src/ui/format';
+import { useCatalog } from '../src/i18n';
+import pl from '../src/i18n/pl.json';
 import { friendPortrait } from '../src/ui/friends';
 
 describe('rendering helpers', () => {
@@ -40,5 +42,17 @@ describe('rendering helpers', () => {
     expect(new Set(all).size).toBe(12);
     for (const svg of all) expect(svg).toContain('aria-hidden="true"');
     expect(friendPortrait('malik', 'sad', 'Malik, "sad" & <tired>')).toContain('aria-label="Malik, &quot;sad&quot; &amp; &lt;tired>"');
+  });
+  it('marks the English that stays English (basis references, their tooltip) in another language', () => {
+    const basis = { kind: 'ai2027' as const, ref: 'AI 2027, Late 2026: AI Takes Some Jobs' };
+    expect(englishText('Late 2026')).toBe('<span lang="en">Late 2026</span>');
+    expect(provTag(basis)).toContain('title="AI 2027, Late 2026: AI Takes Some Jobs"');
+    useCatalog('pl', pl);
+    try {
+      expect(englishText('Late 2026')).toBe('<span lang="en">Late 2026</span> <span class="in-en">(po angielsku)</span>');
+      expect(provTag(basis)).toContain('title="AI 2027, Late 2026: AI Takes Some Jobs (po angielsku)"');
+    } finally {
+      useCatalog('en', {});
+    }
   });
 });

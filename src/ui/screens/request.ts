@@ -12,7 +12,7 @@ import { announce, reducedMotion, tryFocus } from '../a11y';
 import { sentences, stop, t, tc, th, tr } from '../../i18n';
 import { GAUGE_LABEL } from '../../data/copy';
 import type { Chip } from '../../engine/types';
-import { basisRef, chips, esc, kbd, link, provTag } from '../format';
+import { basisRef, chips, englishText, esc, kbd, link, provTag } from '../format';
 import type { Hidden } from '../fx';
 import { glossed } from '../glossary';
 import { openModal, wait } from '../modal';
@@ -32,10 +32,15 @@ function joinOfChip(c: Chip, hidden?: Hidden): string | undefined {
   return key === 'cooperation' || key === 'cohesion' || key === 'europeAi' ? hidden[key] : undefined;
 }
 
+/** A delayed cost names its round, as "What changed" will when it lands: "Later (round 5): Social cohesion: down a
+ *  little" (the engine's chip says "Later: …"; the simulation's players read that). */
+const withRound = (text: string, a: AnswerView) => (a.laterRound === null ? text : text.replace(/(^|, )Later: /, `$1Later (round ${a.laterRound}): `));
+const laterChips = (a: AnswerView): Chip[] => a.chips.map((c) => ({ ...c, text: withRound(c.text, a) }));
+
 /** An answer's effects in words, for its accessible name and the announcement when the player looks at it. */
 function answerWords(a: AnswerView, hidden?: Hidden): string {
   const joins = [...new Set(a.chips.map((c) => joinOfChip(c, hidden)).filter((x): x is string => !!x))];
-  const parts = [tr(a.words), ...joins];
+  const parts = [tr(withRound(a.words, a)), ...joins];
   if (a.world) parts.push(t('ui.request.worldWouldTurn', 'If takeoff happened now, the world would be: {world}', { world: tr(a.world) }));
   if (a.why) parts.push(t('ui.request.cost', 'Cost: {why}', { why: tr(a.why) }));
   if (a.tag === 'safety') parts.push(safetyTag());
@@ -50,7 +55,7 @@ function answerButton(a: AnswerView, hidden?: Hidden): string {
   const words = ` ${answerWords(a, hidden)}`;
   return `<button type="button" class="ans ans-${a.side}" data-side="${a.side}" aria-keyshortcuts="Arrow${a.side === 'left' ? 'Left' : 'Right'}">
     <span class="ans-top"><kbd aria-hidden="true">${arrow}</kbd><span class="ans-label">${esc(tr(a.label))}<span class="sr-only">.</span></span><span class="sr-only">${esc(words)}</span></span>
-    <span class="ans-chips" aria-hidden="true">${a.chips.length ? chips(a.chips, false, (c) => joinOfChip(c, hidden)) : `<span class="chip flat">${esc(noChange())}</span>`}</span>
+    <span class="ans-chips" aria-hidden="true">${a.chips.length ? chips(laterChips(a), false, (c) => joinOfChip(c, hidden)) : `<span class="chip flat">${esc(noChange())}</span>`}</span>
     ${a.world ? `<span class="ans-world" aria-hidden="true">${esc(t('ui.request.ifTipped', 'If takeoff happened now: {world}', { world: tr(a.world) }))}</span>` : ''}
     ${a.why ? `<span class="ans-why" aria-hidden="true">${th('ui.request.cost', 'Cost: {why}', { why: `<span class="ans-why-t">${esc(tr(a.why))}</span>` })}</span>` : ''}
     ${tag ? `<span aria-hidden="true">${tag}</span>` : ''}
@@ -89,7 +94,7 @@ function requestHtml(v: RequestView, date: string, hidden?: Hidden): string {
     <p class="req-text" id="req-text">${esc(t('ui.quote.open', '“'))}${glossed(v.text, seen)}${esc(t('ui.quote.close', '”'))}</p>
     ${costsInfluence(v) ? '' : `<p class="req-free">${esc(t('ui.request.free', 'Free of Influence: the cost is in the answer.'))}</p>`}
     <div class="req-answers" role="group" aria-label="${esc(t('ui.request.yourAnswer', 'Your answer'))}">${answerButton(v.left, hidden)}${answerButton(v.right, hidden)}</div>
-    <details class="learn"><summary>${esc(t('ui.request.learnMore', 'Learn more'))}</summary><p>${glossed(v.learnMore.text, seen)}</p><p class="src">${esc(t('ui.fact.source', 'Source:'))} ${link(v.learnMore.source)}</p><p class="basis">${esc(basis)} <span lang="en">${esc(stop(basisRef(v.basis, true)))}</span></p></details>
+    <details class="learn"><summary>${esc(t('ui.request.learnMore', 'Learn more'))}</summary><p>${glossed(v.learnMore.text, seen)}</p><p class="src">${esc(t('ui.fact.source', 'Source:'))} ${link(v.learnMore.source)}</p><p class="basis">${esc(basis)} ${englishText(stop(basisRef(v.basis, true)))}</p></details>
     <p class="req-hint" aria-hidden="true">${th('ui.request.hint', 'Click an answer, swipe the card, or press {left} {right} (once to look, twice to answer).', { left: '<kbd>←</kbd>', right: '<kbd>→</kbd>' })}</p>
   </div>`;
 }
@@ -211,9 +216,9 @@ export async function showRequest(v: RequestView, date: string, answer: (side: S
     c.innerHTML = outcomeHtml(v, a, outcome, date, datelineId);
     c.style.setProperty('--reaction-ms', `${REACTION_MS}ms`);
     tryFocus(m.el.querySelector('[data-primary]'));
-    // a delayed cost says "Later:" itself, so it takes no Plus / Minus before it
+    // a delayed cost says "Later (round 5):" itself, so it takes no Plus / Minus before it
     const moved = outcome.chips.length
-      ? outcome.chips.map((x) => (/^Later: /.test(x.text) ? tr(x.text) : `${x.tone === 'up' ? t('ui.chip.plus', 'Plus:') : t('ui.chip.minus', 'Minus:')} ${tr(x.text)}`)).join(', ')
+      ? outcome.chips.map((x) => (/^Later[: ]/.test(x.text) ? tr(x.text) : `${x.tone === 'up' ? t('ui.chip.plus', 'Plus:') : t('ui.chip.minus', 'Minus:')} ${tr(x.text)}`)).join(', ')
       : noChange();
     announce(t('ui.request.sayAnswered', 'You answered {label}. {name}: {reaction} {moved}.', { label: tr(a.label), name: charName(v), reaction: tr(outcome.reaction), moved }));
     since = Date.now();
@@ -246,8 +251,8 @@ export async function showRequest(v: RequestView, date: string, answer: (side: S
       look(side, true);
       announce(
         side === 'left'
-          ? t('ui.request.sayLookLeft', '{label}. {words}. Press left again to answer.', { label: tr(v[side].label), words: tr(v[side].words) })
-          : t('ui.request.sayLookRight', '{label}. {words}. Press right again to answer.', { label: tr(v[side].label), words: tr(v[side].words) }),
+          ? t('ui.request.sayLookLeft', '{label}. {words}. Press left again to answer.', { label: tr(v[side].label), words: tr(withRound(v[side].words, v[side])) })
+          : t('ui.request.sayLookRight', '{label}. {words}. Press right again to answer.', { label: tr(v[side].label), words: tr(withRound(v[side].words, v[side])) }),
       );
     }
   });
