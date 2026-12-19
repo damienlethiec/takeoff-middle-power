@@ -319,8 +319,10 @@ export async function showDecision(e: EngineApi, s: GameState, date: string, vie
     picks.push({ id: c.id as Pick['id'], ...(option ? { option } : {}) });
     const pv = e.preview(s, picks);
     const turn = pv.worldAfter !== pv.worldBefore ? ` ${t('ui.decide.sayTurn', 'The world would turn from {from} to {to}.', { from: tr(pv.worldBefore), to: tr(pv.worldAfter) })}` : '';
+    // a card that moves no gauge (the independent audit) says nothing about effects, not an empty sentence
+    const moves = pv.impacts.length ? ` ${pv.impacts.map((m) => tr(impactWords(m))).join(', ')}.` : '';
     announce(
-      `${t('ui.decide.saySelectedCard', 'Selected {name}.', { name: titleOf(x) })} ${pv.impacts.map((m) => tr(impactWords(m))).join(', ')}.${turn} ${pv.influenceAfter > 0 ? t('ui.decide.sayAnother', 'You can add another card, or Tab to Confirm.') : t('ui.decide.sayConfirm', 'Tab to Confirm.')}`,
+      `${t('ui.decide.saySelectedCard', 'Selected {name}.', { name: titleOf(x) })}${moves}${turn} ${pv.influenceAfter > 0 ? t('ui.decide.sayAnother', 'You can add another card, or Tab to Confirm.') : t('ui.decide.sayConfirm', 'Tab to Confirm.')}`,
     );
     return true;
   };

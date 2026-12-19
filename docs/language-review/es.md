@@ -80,3 +80,98 @@ back where a rewrite had made them long (≤ 27 characters).
 `SHOTS_QUERY=lang=es node scripts/shots.mjs` on the production build, 1280×800 and 390×844: no overflow or cut text on
 the landing, main screen, decisions, a request, Breaking news, the worlds and the ending. "Cooperación EE. UU.–China"
 wraps after the dash on narrow gauges, as the English does.
+
+## Second review (Dec 2026)
+
+The owner found the translations below the English: some sentences were hard to understand. This pass read the
+whole game as a player first (two seeded games, seeds 3 and 9, dumped by `scripts/i18n-corpus.mjs`, every visible
+line, accessible name and announcement), then every one of the 2,078 keys against the English, then the rebuilt
+corpus again without the English. 103 strings changed. Most of the file was already sound; the problems were
+concentrated where the game assembles sentences from parts (gauges, heading line, advisor, announcements) and in a
+few words that mean something else in Spanish. Commits are titled "Spanish second review: …".
+
+### Terms (final)
+
+The first review's table stands; these entries were added or changed.
+
+| Concept | Spanish |
+|---|---|
+| AI safety, verified / claimed (captions) | **Verificado: 40 · laboratorios: 56**; in sentences "verificado: 47; los laboratorios decían 60", "(tú: verificado 50, según los laboratorios 56)". Never "40 verificado" (no agreement possible) |
+| Hidden real safety (chips) | **Seguridad real: sube (no se muestra)**; on the gauge line "Seguridad real de la IA: sube (no se muestra)". Not "al alza (no visible)" |
+| Threat marker "−15 if unprepared" | "−15 **si no hay protección**" (status words stay "con protección / sin protección") |
+| Threat names in sentences | the advisor says **Peligro** inminente / en aumento / en el horizonte: {threat}, since one threat is itself "Amenaza de dejar a Europa sin servicio" |
+| Cards you hold | **entre tus cartas** (not "en tu mano", which means "up to you") |
+| Better / worse after a change | "Baja 4 esta ronda: **peor**." / "Sube 2 esta ronda: **mejor**." (not "a peor") |
+| Grids | **redes eléctricas** (never "redes" alone: networks, social media) |
+| Chip-making tools (ASML) | **máquinas para fabricar chips / máquinas de chips**; the Veldhoven voice is "un trabajador de las máquinas de chips" ("fabricante de herramientas" is a maker of hand tools) |
+| Coalition partners | **potencias medias** (as in Hana Sato's role), "Se suman el Reino Unido y Noruega / Canadá / Japón y Corea del Sur" |
+| Character roles | noun phrases that read after a colon: "Representante de China en Ginebra" (no gender for Li Wen), "Portavoz de Japón y de las potencias medias" |
+| Takeoff threshold vs time | "despegue **en el 80**" (the level) kept apart from "despegue en ~2 rondas" (the time) |
+| Friends' epilogues heading | **Tu gente, 2031** (was "En casa", which reads as Malik's flat) |
+| Malik's "home" | **Europa** in every text ("Por eso me fui de Europa", "por fin podría volver a Europa") |
+
+### Register
+
+Unchanged: tú to the player everywhere, no gender assumed for the player, vosotros when the friends or Li Wen address
+"you lot" in Brussels, pan-Hispanic vocabulary. Léa's own mother is "mi madre" (only the player's mother is "mamá").
+
+### Typography
+
+Unchanged: « » (nested “ ”), the full stop after the closing guillemet, 931.690 €, 3.000, "20 %", EE. UU., 1.er sem. /
+2.º sem., en dash in zones, minus sign in numbers. After a label's colon the filler keeps its capital
+("Coste: Los socios…", "Dentro de 12 meses: Se recortan…"), as RAE allows for labels.
+
+### The 15 most significant fixes
+
+| Key | Before → after | English |
+|---|---|---|
+| `intro.0.stakes.2` (shared with the odds reason) | "Probable: Europa siga unida." → "Probable: Europa se mantiene unida." (the landing now reads "…para que, cuando ocurra, se cumpla esto:") | Likely to work: Europe holds together |
+| `ui.gauge.capSafety`, `ui.gauge.descSafety` | "40 verificado; los laboratorios dicen 56" → "Verificado: 40; los laboratorios dicen 56" | 40 verified; the labs claim 56 |
+| `ui.heading.wouldBecome` | "insuficiente pasaría a en buen camino" → "ahora insuficiente, después en buen camino" | short would become on track |
+| `engine.advisor.horizon` / `rising` / `imminent` | "Amenaza en aumento: Amenaza de dejar a Europa sin servicio" → "Peligro en aumento: Amenaza de dejar…" | Threat to cut Europe off is rising |
+| `card.inspections.short` | "…evalúan los modelos de los laboratorios, luego dentro de ellos" (inside the models?) → "…y, más adelante, dentro de los propios laboratorios" | later inside the labs |
+| `card.ai_office.short` | "Contratar evaluadores de primera para comprobar a los laboratorios" → "…para que la Oficina de IA compruebe lo que dicen los laboratorios" | so the AI Office can check the labs’ claims |
+| `threat.*.marker` | "Robo de IA: −15 sin protección" (read as a label) → "Robo de IA: −15 si no hay protección" | −15 if unprepared |
+| `ui.threats.notPrepared` | "Sin protección · protege: X y Y" → "Sin protección · lo que protege: X y Y" | Not prepared · protects: … |
+| `ui.threat.inHand`, `engine.blocked.hand` | "en tu mano" → "entre tus cartas" | in your hand |
+| `ui.gauge.downWorse` etc. | "Baja 4 esta ronda, a peor." → "Baja 4 esta ronda: peor." | Down 4 this round, worse. |
+| `ui.app.upBy` | "Seguridad de la IA, parte verificada sube 2" → "Seguridad de la IA, parte verificada: sube 2" | AI safety, verified part up 2 |
+| `ui.request.sayArrives` | "Léa, Tu amiga de Lyon, traductora, tiene una petición." → "Nueva petición: Léa. Tu amiga de Lyon, traductora." | Léa, your friend in Lyon, has a request. |
+| `voice.v_toolmaker_*` | "Un fabricante de herramientas en Veldhoven" → "Un trabajador de las máquinas de chips en Veldhoven" | A toolmaker in Veldhoven |
+| `letter.m1_demo`, `request.mk_paris_office.text` | "Por eso me fui de casa" → "Por eso me fui de Europa" | That’s why I left home |
+| `card.oversight_mandate.short`, `card.cyber_shield.*` | "hospitales, tribunales y redes" → "…y redes eléctricas" | grids |
+
+Also: "Mostrarlos" → "Mostrar" on map groups (masculine for any list), "Qué provocó" → "Lo que causó", "La IA podría
+estancarse, y eso lleva a" → "…, lo que llevaría a", Léa's "yo, de la poesía y los tribunales" (court hearings, not
+"los juicios"), the mother's "Lo olvidó así, muy pulcra y muy segura de sí misma", the committee's effect "Su voto:
+Cooperación EE. UU.–China +10 en el despegue", "Peligro" in the ending's unprepared line, causes that open a feed line
+capitalised.
+
+### Needs code or English changes
+
+1. **". ." in an announcement** (English too): selecting the independent audit says "Elegida: Auditoría independiente.
+   . Tab para ir a Confirmar." (`ui.decide.saySelectedCard` followed by an empty list of moves). Corpus es, seed 3,
+   decisions 10 and seed 9, decisions 6.
+2. **Missing full stop** (English too): AI progress's description joins the takeoff estimate and the change: "Despegue
+   en ~1–2 rondas Sube 1 esta ronda." (`engine.eta.*` then `ui.gauge.upRound`). The eta is also a chip, so the
+   translation cannot add the stop.
+3. **Double space** (English too): "Seguridad de la IA: más verificada (40 → 50).  Si la IA despegara ya: …" in the
+   selection announcement.
+4. **One English string, two roles**: "Protest" is both a button (verb, `engine.event.protest`: "Protestar") and a feed
+   label (noun, `social.kind.protest`: "Protesta"); `tr()` resolves by English text, so the first key wins wherever the
+   engine's string is translated without its key. "Europe holds together" is both a landing stake and an odds reason
+   (solved here by making both indicative). Distinct English strings, or keyed lookups, would remove the risk.
+5. **Roles inside sentences**: `{name}, {role}, has a request` inserts a capitalised role in mid-sentence ("Agent, La
+   IA más avanzada…"); Spanish now says "Nueva petición: {name}. {role}." A lowercase variant of each role, or the
+   template allowing it, would let the sentence read naturally.
+6. **Threat names lowered only sometimes**: "Protege contra: pensamiento ilegible de la IA (en parte)" next to
+   "Protege contra: Incidente de IA (una coalición…)" in the same summary (`engine.note.protects*`): the engine lowers
+   the first letter of some names and not others.
+7. **Causes in lowercase** (`milestone.*.cause`): the English lowercases them, but they open a line in the feed
+   ("Cohesión social 66 → 64 Las protestas…") and the end screen; Spanish capitalises them. Worth the same in English.
+
+### Checks
+
+`npm run i18n:check -- es`: 0 errors (100 % translated). `npx vitest run tests/i18n.test.ts`, `npm run lint` and
+`npm test` pass. The corpus was rebuilt (`CORPUS_PORT=5403 node scripts/i18n-corpus.mjs …/es es 3,9`) and read again
+without the English.
