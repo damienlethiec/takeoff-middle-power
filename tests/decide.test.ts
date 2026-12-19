@@ -67,3 +67,27 @@ describe('a first game: effects on a gauge not on the dashboard yet', () => {
     host.remove();
   });
 });
+
+it('updates advice after selecting and removing cards without spending Influence', async () => {
+  const s = fresh();
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const done = showDecision(engine, s, 'H1 2027', { host, onPreview: () => {} });
+  const advice = () => host.querySelector('.dk-adv-m p')!.textContent;
+  const first = advice();
+  const pick = host.querySelector<HTMLButtonElement>('.rec .pcard')!.dataset.card;
+  const toggle = () => host.querySelector<HTMLButtonElement>(`[data-card="${pick}"]`)!.click();
+  toggle();
+  await Promise.resolve();
+  expect(advice()).not.toBe(first);
+  expect(host.querySelector('.rec .pcard')?.getAttribute('aria-pressed')).toBe('false');
+  expect(host.querySelector('.dk-adv')!.textContent).toContain(advice());
+  toggle();
+  await Promise.resolve();
+  expect(advice()).toBe(first);
+  expect(s.influence).toBe(10);
+  toggle();
+  host.querySelector<HTMLButtonElement>('#dec-ok')!.click();
+  await done;
+  host.remove();
+});

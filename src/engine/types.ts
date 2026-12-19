@@ -224,7 +224,7 @@ export interface RequestState {
   round: { id: string; at: number; side: Side | null; inf?: number }[];
   /** delayed effects of earlier answers; `from` (the round answered) and `cause` (the answer, as the feed names it:
    *  "Dana Whitfield: “Sign it”") tag the change with the choice that caused it when it lands */
-  later: { round: number; effects: ReqEffects; why: string; from?: number; cause?: string }[];
+  later: { round: number; effects: ReqEffects; why: string; from?: number; sourceId?: string; cause?: string }[];
   /** the round each opportunity's window opened */
   opened: Record<string, number>;
 }
@@ -355,6 +355,7 @@ export interface PendingEvent {
 
 /** A notable change with its cause, for the report ("Cooperation 52 → 47: China accused…"). */
 export interface Change {
+  sourceId?: string;
   round: number;
   key: GaugeKey | 'margin' | 'europeAi' | 'influence' | 'threat';
   text: string;
@@ -367,7 +368,7 @@ export interface Change {
   d?: number;
   to?: EuropeAi;
   /** A delayed effect (`by: 'later'`): the choice that caused it and the round it was made. */
-  from?: { round: number; choice: string };
+  from?: { round: number; sourceId?: string; choice: string };
 }
 
 /** One visible move in "What changed": a gauge's change as a number (`margin`: the verified part of AI safety;
@@ -477,6 +478,8 @@ export interface LetterRecord {
 }
 
 export interface GameState {
+  computePilot?: boolean;
+  investmentPilot?: boolean;
   version: 3;
   seed: number;
   rng: number;
@@ -640,6 +643,7 @@ export interface ThreatView {
 }
 
 export interface CardView {
+  staged?: { now: number; next: number };
   id: CardId;
   name: string;
   /** Level name for cards with levels (Inspection accord…), else the name. */

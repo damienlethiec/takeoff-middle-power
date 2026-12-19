@@ -40,14 +40,15 @@ const firstSentence = (t: string) => {
   return m && m[0].length < t.length ? `${m[0]} …` : t;
 };
 const KEYS: GaugeKey[] = ['aiPower', 'cooperation', 'confidence', 'cohesion'];
-/** US–China cooperation's zone (Pause 60+, Race 30–59, Rupture below 30), and what would change it. */
+/** US–China cooperation's zone (Pause from 60, Race 30–59, Rupture below 30), and what would change it. Its range is
+ *  the gauge's caption, in words ("from 60", not "60+", which Polish players read as unclear). */
 const zoneOf = (v: number) => {
   const { pause: p, race: r } = TUNING.zones;
   return v >= p
-    ? { id: 'p', world: 'pause', name: tc('zone.pause', 'Pause'), range: `${p}+`, hint: t('ui.zone.hintPause', 'Race below {n}', { n: p }) }
+    ? { id: 'p', world: 'pause', name: tc('zone.pause', 'Pause'), range: t('ui.zone.rangePause', 'from {n}', { n: p }), hint: t('ui.zone.hintPause', 'Race below {n}', { n: p }) }
     : v >= r
-      ? { id: 'a', world: 'race', name: tc('zone.race', 'Race'), range: `${r}–${p - 1}`, hint: t('ui.zone.hintRace', 'Pause from {n}, Rupture below {n1}', { n: p, n1: r }) }
-      : { id: 'r', world: 'rupture', name: tc('zone.rupture', 'Rupture'), range: t('ui.zone.under30', 'under 30'), hint: t('ui.zone.hintRupture', 'Race from {n}', { n: r }) };
+      ? { id: 'a', world: 'race', name: tc('zone.race', 'Race'), range: t('ui.zone.rangeRace', '{lo}–{top}', { lo: r, top: p - 1 }), hint: t('ui.zone.hintRace', 'Pause from {n}, Rupture below {n1}', { n: p, n1: r }) }
+      : { id: 'r', world: 'rupture', name: tc('zone.rupture', 'Rupture'), range: t('ui.zone.rangeRupture', 'below {n}', { n: r }), hint: t('ui.zone.hintRupture', 'Race from {n}', { n: r }) };
 };
 /** A gauge's name in the player's language. */
 /** A gauge's name in a sentence (no soft hyphens); `gaugeLabel` is the name in its own slot, hyphenated to break on phones. */
@@ -236,14 +237,21 @@ export class App {
     return { state: () => this.s, set: (s: GameState) => ((this.s = s), this.renderAll()), app: this };
   }
 
-  private newGame(seed = (Date.now() % 2147483646) + 1) {
+  private newGame(seed = (Date.now() % 2147483646) + 1, recent = readRecent(), pilot = new URLSearchParams(location.search).has('compute'), investments = new URLSearchParams(location.search).has('investments')) {
     clearSave();
-    this.start(this.e.createInitialState(seed, { recent: readRecent() }));
+    const initial = this.e.createInitialState(seed, { recent });
+    if (pilot) initial.computePilot = true;
+    if (investments) initial.investmentPilot = true;
+    this.start(initial);
   }
 
   /** The end page, with the soundtrack's toggle and the language button at its top. */
   private showEnding() {
-    renderEnding(this.root, this.e.ending(this.s), () => this.newGame());
+    renderEnding(this.root, this.e.ending(this.s), () => this.newGame(), {
+      replay: () => this.newGame(this.s.seed, this.s.recent, !!this.s.computePilot, !!this.s.investmentPilot),
+      rounds: this.e.feed(this.s),
+      state: this.s,
+    });
     const page = this.root.querySelector('#ending');
     this.mountSound(page, true);
     if (page) {
@@ -615,7 +623,7 @@ export class App {
     announce(t('ui.app.sayBreaking', 'Breaking news: {title}.', { title: tr(ev.title) }));
     this.sound.cue('breaking');
     await wait(800);
-    const names = ev.preparedBy.map((c) => (c === 'inspections' ? t('ui.app.theAccord', 'the inspection accord') : tr(CARD_BY_ID[c].name)));
+    const names = ev.preparedBy.filter(id => !ev.prepared || this.s.history.some(r => r.decisions.some(p => p.id === id && !p.failed))).map((c) => (c === 'inspections' ? t('ui.app.theAccord', 'the inspection accord') : tr(CARD_BY_ID[c].name)));
     const choice = await showBreaking(ev, date, names);
     try {
       this.s = this.e.resolveEvent(this.s, choice ?? ev.options[0]?.id);
@@ -1115,7 +1123,7 @@ export class App {
     $('#inf-v', this.root).textContent = String(s.influence);
     // what the income depends on (Social cohesion, allies) joins the header with Social cohesion (first game), or from
     // round 2 as soon as Influence kept unspent would wear off
-    if (!this.reveal.income && (this.reveal.cohesion || (s.round >= 2 && inc.reasons.some((r) => r.startsWith('Unused weight'))))) {
+    if (!this.reveal.income && (this.reveal.cohesion || (s.round >= 2 && inc.reasons.some((r) => r.startsWith('Kept more than'))))) {
       this.reveal.income = true;
       this.applyReveal();
     }
@@ -1481,7 +1489,7 @@ export class App {
           chipCls += ` zone w-${za.world}${za.id !== z.id ? ' pv' : ''}`;
           chip.title = z.hint;
           setCap(esc(z.range));
-        } else setCap(og ? both(role === 'goal' ? th('ui.gauge.capGoal', 'Goal {bar}: reach it to end well', { bar: barHtml }) : th('ui.gauge.capFloor', 'Floor {bar}: never fall below', { bar: barHtml }), tgt) : '');
+        } else setCap(og ? both(role === 'goal' ? th('ui.gauge.capGoal', 'Goal {bar}: reach it to end well', { bar: barHtml }) : th('ui.gauge.capFloor', 'Keep at least {bar} to end well', { bar: barHtml }), tgt) : '');
       }
       if (chip.innerHTML !== chipHtml) chip.innerHTML = chipHtml;
       chip.className = chipCls;

@@ -93,38 +93,31 @@ export async function showGaugeHelp(g: GaugeView, text: string): Promise<void> {
   await m.result;
 }
 
-/** Influence, from the "?" by it in the header: what it is, how it is earned each round (TUNING.influence), this
- *  round's breakdown (the engine's income view) and how to earn more. */
+/** Influence, from the "?" by it in the header: next round's income first (the engine's income view), then the
+ *  three steps, earn (TUNING.influence), spend, keep (what is kept stays; keeping more than `fadeAbove` lowers the
+ *  next round's income, not the amount kept). */
 export async function showInfluenceHelp(influence: number, inc: IncomeView): Promise<void> {
   const I = T.influence;
-  const C = T.cards;
   const sign = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
   const b = (x: string) => `<b>${esc(x)}</b>`;
+  const step = (n: number, label: string) => `<p class="label">${n}. ${esc(label)}</p>`;
   const m = openModal(
     `<div class="dateline">${esc(t('ui.influence.dateline', 'Your resource'))}</div>
      <h2>${esc(t('ui.influence.name', 'Influence'))} <span class="num">${influence}</span></h2>
-     <p class="why">${esc(t('ui.influence.what', 'Influence is your one resource: it pays for the policy cards you play. Requests are free: their cost is in the answer you give.'))}</p>
-     <p class="label">${esc(t('ui.influence.earn', 'Each round you earn'))}</p>
+     <p class="why">${esc(t('ui.influence.what', 'Your one resource: it pays for policy cards. Requests are free: the cost is in your answer.'))}</p>
+     <p class="inf-next-p"><b>${esc(t('ui.influence.next', 'Next round'))}</b> ${inc.nextRoundExists ? colonHtml(`<b class="num">${sign(inc.next)}</b>`, esc(inc.reasons.map(tr).join(' · '))) : esc(t('ui.influence.last', 'No next round: this is your last Influence.'))}</p>
+     ${step(1, t('ui.influence.stepEarn', 'Earn'))}
      <ul class="plain inf-rules">
-       <li>${th('ui.influence.base', '{n} as Europe’s voice on AI', { n: b(sign(I.base)) })}</li>
-       <li>${th('ui.influence.high', '{n} while Social cohesion is {x} or more: the public backs you', { n: b('+1'), x: I.highCohesion })}</li>
-       <li>${th('ui.influence.low', '{n} while Social cohesion is below {x}: a crisis at home', { n: b('−1'), x: I.lowCohesion })}</li>
-       <li>${th('ui.influence.allies', '{n} once the coalition reaches level {x}: allies share the load', { n: b('+1'), x: I.coalitionLevel })}</li>
-       <li>${th('ui.influence.fade', '{n} if you kept more than {x} at the end of the last round: unused weight wears off', { n: b(sign(-I.fade)), x: I.fadeAbove })}</li>
-       <li>${esc(t('ui.influence.limits', 'Never less than {min} a round; you can hold at most {max}.', { min: sign(I.minIncome), max: I.cap }))}</li>
+       <li>${th('ui.influence.base', '{n} every round', { n: b(sign(I.base)) })}</li>
+       <li>${th('ui.influence.high', '{n} while Social cohesion is {x} or more', { n: b('+1'), x: I.highCohesion })}</li>
+       <li>${th('ui.influence.low', '{n} while Social cohesion is below {x}', { n: b('−1'), x: I.lowCohesion })}</li>
+       <li>${th('ui.influence.allies', '{n} once the coalition reaches level {x}', { n: b('+1'), x: I.coalitionLevel })}</li>
+       <li>${esc(t('ui.influence.atLeast', 'Never less than {min} a round.', { min: sign(I.minIncome) }))}</li>
      </ul>
-     <p class="label">${esc(t('ui.influence.next', 'Next round'))}</p>
-     <p>${inc.nextRoundExists ? colonHtml(`<b class="num">${sign(inc.next)}</b>`, esc(inc.reasons.map(tr).join(' · '))) : esc(t('ui.influence.last', 'No next round: this is your last Influence.'))}</p>
-     <p class="label">${esc(t('ui.influence.more', 'To earn more'))}</p>
-     <p>${esc(
-       t('ui.influence.howMore', 'Keep Europe together (Social cohesion {high}+) and build the coalition. Some cards cost Influence for a while: helping workers learn new jobs {flex} a round for {flexRounds} rounds, shielding hospitals {cyber} a round for {cyberRounds} rounds.', {
-         high: I.highCohesion,
-         flex: sign(C.flexicurity.influence),
-         flexRounds: C.flexicurity.rounds,
-         cyber: sign(C.cyber_shield.influence),
-         cyberRounds: C.cyber_shield.rounds,
-       }),
-     )}</p>
+     ${step(2, t('ui.influence.stepSpend', 'Spend'))}
+     <p>${esc(t('ui.influence.spend', 'On as many cards as it covers, each once a round. A few cards also cost Influence in later rounds: the card shows it.'))}</p>
+     ${step(3, t('ui.influence.stepKeep', 'Keep'))}
+     <p>${esc(t('ui.influence.keep', 'What you don’t spend stays yours, up to {max}. Keep more than {x}, and next round brings {n} less.', { max: I.cap, x: I.fadeAbove, n: I.fade }))}</p>
      <div class="row-btns"><button type="button" class="btn-primary" data-primary data-escape data-action="ok">${esc(t('ui.common.close', 'Close'))} ${kbd('esc')}</button></div>`,
     { closeX: true, cls: 'info inf-info', label: t('ui.influence.name', 'Influence'), describedBy: '.why' },
   );

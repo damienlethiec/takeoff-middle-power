@@ -65,7 +65,7 @@ export const TEMPLATES: Record<string, string> = {
   // Influence
   'engine.income.base': 'Base {n}',
   'engine.income.public': 'The public backs you +1',
-  'engine.income.fade': 'Unused weight fades {n}',
+  'engine.income.fade': 'Kept more than {top} {n}',
   'engine.income.crisis': 'Crisis at home −1',
   'engine.income.allies': 'Allies share the load +1',
   'engine.income.atLeast': 'At least {n}',
@@ -119,7 +119,7 @@ export const TEMPLATES: Record<string, string> = {
   'engine.blocked.usedUp': 'Already used up.',
   'engine.blocked.locked': 'Locked: Europe gave in to the labs.',
   'engine.blocked.rest': 'The diplomats need a round of rest.',
-  'engine.blocked.accord': 'An accord needs a deal first: an AI incident, the summit, or US–China cooperation 60+.',
+  'engine.blocked.accord': 'An accord needs a deal first: an AI incident, the summit, or US–China cooperation at 60 or more.',
   'engine.blocked.pause': 'Only in a pause: US–China cooperation {n} or more.',
   'engine.blocked.played': 'Already played this round.',
   'engine.blocked.influence': 'Not enough Influence: costs {cost}, you have {have}.',

@@ -196,6 +196,7 @@ test.describe('a full game', () => {
     expect(seen.breaking).toBeGreaterThan(0);
     expect(seen.requests).toBeGreaterThan(0);
     await checkEnding(page, s);
+    await expect(page.locator("[data-log]")).toHaveCount(0);
     // every card played shows in the debrief, in order (a diplomatic card may not have worked: it says so)
     const names = (await page.locator('.deb-list h3').allTextContents()).map((x) => x.trim().replace(/\s*\(did not work\)$/, ''));
     expect(names).toEqual(seen.played);
@@ -207,10 +208,11 @@ test.describe('a full game', () => {
   });
 
   test('slow pace (seed 3): ten rounds, AI plateaus, a plateau world', async ({ page }) => {
-    const s = await boot(page, '?skipintro&notutorial&seed=3');
+    const s = await boot(page, '?skipintro&notutorial&seed=3&playtest');
     const seen = await playToEnd(page, s);
     expect(seen.rounds).toBe(10);
     await checkEnding(page, s);
+    await expect(page.locator("[data-log]")).toBeVisible();
     await expect(page.locator('.ending-page .dateline').first()).toHaveText(/^H2 2031 · Plateau, (open models|big labs)$/);
     expect(s.badText).toEqual([]);
     expect(s.errors).toEqual([]);

@@ -51,10 +51,11 @@ const playableIds = (s: GameState) => hand(s).filter((c) => c.playable).map((c) 
  *  the history, and the engine clones the whole state on every call, so this keeps the simulation fast. */
 const lite = (s: GameState): GameState => ({ ...s, history: [] });
 
-export function playGame(seed: number, strat: Strategy, recent?: string[]): PlayedGame {
+export function playGame(seed: number, strat: Strategy, recent?: string[], investmentPilot = false): PlayedGame {
   const r: RngHolder = { rng: seedToRng(seed * 7919 + 13) };
   // `recent`: ids seen in the last games (the player's memory, takeoff.recent); the simulation passes none
   let s = createInitialState(seed, recent ? { recent } : {});
+  if (investmentPilot) s.investmentPilot = true;
   const plays: CardId[] = [];
   let shortages = 0;
   let requests = 0;
@@ -342,6 +343,24 @@ export const saver: Strategy = {
   decide: (s, r) => (s.influence >= TUNING.influence.cap - 1 || s.aiPower >= 70 || s.round >= TUNING.rounds - 1 ? thoughtful.decide(s, r) : []),
   blackmail: thoughtful.blackmail,
   answer: thoughtfulAnswer,
+};
+
+export const dynamic: Strategy = {
+  ...advised,
+  name: 'dynamic',
+  decide(state) {
+    const picks: Pick[] = [];
+    let after = state;
+    while (picks.length < state.hand.length) {
+      const a = advisor(lite(after));
+      if (!a.recommend || picks.some(p => p.id === a.recommend)) break;
+      const p = {id: a.recommend, ...(a.option ? {option:a.option} : {})};
+      picks.push(p);
+      if (p.id === 'audit') after = { ...after, confidence: { ...after.confidence, truth: after.confidence.estimate } };
+      after = playCard(after, p, { assumeSuccess: true });
+    }
+    return picks;
+  },
 };
 
 export const STRATEGIES = [passive, randomStrategy, thoughtful, cooperationOnly, homeFirst, advised, saver];

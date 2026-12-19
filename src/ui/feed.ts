@@ -391,7 +391,7 @@ function laterHtml(later: ChoiceLine['later']): string {
 }
 
 /** A choice: what it is (and, for a card that could fail, whether it worked) → what it moved now → later → why. */
-function choiceHtml(c: ChoiceLine): string {
+export function choiceHtml(c: ChoiceLine): string {
   const what =
     c.kind === 'later'
       ? c.now.some((m) => m.tone < 0)

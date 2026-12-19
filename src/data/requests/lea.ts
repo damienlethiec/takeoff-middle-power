@@ -5,6 +5,30 @@ import { SOURCES } from '../sources';
 
 export const LEA_REQUESTS: RequestCard[] = [
   {
+    id: 'lea_compute',
+    character: 'lea',
+    text: 'My translation co-op has an open European model now. Running it costs more than rent. Can small firms share time on public computers?',
+    left: {
+      label: 'Keep research slots',
+      stance: 'refuse',
+      effects: { cohesion: -2, margin: -1 },
+      why: 'Researchers keep testing time. Small firms lose access.',
+      reaction: 'Then we’ll rent the American service again.',
+    },
+    right: {
+      label: 'Reserve time for co-ops',
+      stance: 'accept',
+      effects: { cohesion: 3, influence: -1 },
+      later: { rounds: 1, effects: { cohesion: -1 }, why: 'Other public projects have to wait' },
+      why: 'Local firms share public computing time',
+      reaction: 'Our first slot is Tuesday night. I’ll bring coffee.',
+    },
+    when: { minRound: 3, badge: 'open' },
+    weight: 20,
+    basis: { kind: 'real', ref: 'European Commission, OpenEuroLLM (2025)' },
+    learnMore: { text: 'OpenEuroLLM is an EU project for open language models. The co-op and the allocation of computing time are fictional.', source: SOURCES.openEuroLlm },
+  },
+  {
     id: 'lea_retrain',
     character: 'lea',
     text: 'My agency just replaced half of us with AI. There’s EU money to help people learn a new job, but it takes a year to see a cent. Can you make it faster for people like me?',

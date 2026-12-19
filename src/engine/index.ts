@@ -224,12 +224,12 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Record the visible moves between two snapshots as changes with a cause (for the report). `from`: a delayed
  *  effect's source choice. */
-function recordChanges(s: GameState, a: Snapshot, b: Snapshot, cause: string, by?: Change['by'], from?: Change['from']) {
+function recordChanges(s: GameState, a: Snapshot, b: Snapshot, cause: string, by?: Change['by'], from?: Change['from'], sourceId = from?.sourceId) {
   for (const i of impacts(a, b)) {
     if (i.key === 'influence') continue;
     const text = i.key === 'margin' ? marginText(lowEnd(a), lowEnd(b), a.margin, b.margin) : `${i.label} ${i.before} → ${i.after}`;
     const move = i.key === 'europeAi' ? { to: b.europeAi as EuropeAi } : { d: Number(i.after) - Number(i.before) };
-    s.changes.push({ round: s.round, key: i.key, text, cause, tone: i.tone, ...(by ? { by } : {}), ...move, ...(from ? { from } : {}) });
+    s.changes.push({ round: s.round, key: i.key, text, cause, ...(sourceId ? { sourceId } : {}), tone: i.tone, ...(by ? { by } : {}), ...move, ...(from ? { from } : {}) });
   }
 }
 
@@ -313,10 +313,11 @@ export function nextIncome(s: GameState, forRound = s.round + 1): IncomeView {
     n += 1;
     reasons.push('Allies share the load +1');
   }
-  // political weight left unused for long wears off (27 Oct: acting early must matter)
+  // political weight left unused for long wears off (27 Oct: acting early must matter): keeping more than
+  // `fadeAbove` lowers the next income, never the amount kept
   if (s.influence > I.fadeAbove) {
     n -= I.fade;
-    reasons.push(`Unused weight fades ${signed(-I.fade)}`);
+    reasons.push(`Kept more than ${I.fadeAbove} ${signed(-I.fade)}`);
   }
   for (const p of s.penalties.filter((x) => x.round === forRound)) {
     n += p.amount;
@@ -860,7 +861,7 @@ export function startRound(state: GameState): GameState {
     const a = snap(s);
     applyFx(s, reqFx(l.effects));
     // tagged with the answer that caused it: "What changed" lists it with the player's own choices
-    if (l.cause !== undefined && l.from !== undefined) recordChanges(s, a, snap(s), l.why, 'later', { round: l.from, choice: l.cause });
+    if (l.cause !== undefined && l.from !== undefined) recordChanges(s, a, snap(s), l.why, 'later', { round: l.from, choice: l.cause, sourceId: l.sourceId });
     else recordChanges(s, a, snap(s), l.why);
   }
   s.requests.later = s.requests.later.filter((x) => x.round > s.round);
@@ -1032,7 +1033,7 @@ function chooseRequests(s: GameState, h: RngHolder): RequestCard[] {
   if (s.round < R.firstRound) return [];
   const answered = new Set(s.requests.done.map((d) => d.id));
   // never a request that would prepare for the threat striking this very round
-  const elig = REQUESTS.filter((r) => !answered.has(r.id) && holds(s, r.when) && !(s.event && r.prepares === s.event.id) && !(s.eventNext && r.prepares === s.eventNext.id));
+  const elig = REQUESTS.filter((r) => (r.id !== 'lea_compute' || s.computePilot) && !answered.has(r.id) && holds(s, r.when) && !(s.event && r.prepares === s.event.id) && !(s.eventNext && r.prepares === s.eventNext.id));
   for (const r of elig) if (r.opportunity && s.requests.opened[r.id] === undefined) s.requests.opened[r.id] = s.round;
   const open = elig.filter((r) => !r.opportunity || s.round - s.requests.opened[r.id] < r.opportunity.window);
   const total = s.requests.done.length;
@@ -1054,7 +1055,7 @@ function chooseRequests(s: GameState, h: RngHolder): RequestCard[] {
   return out;
 }
 
-function applyAnswer(s: GameState, a: Answer, cause?: string) {
+function applyAnswer(s: GameState, a: Answer, cause?: string, sourceId?: string) {
   applyFx(s, [...reqFx(a.effects), ...(a.badge ? [{ key: 'europeAi' as const, amount: 0, set: a.badge }] : [])]);
   for (const f of a.set ?? []) if (!s.flags.includes(f)) s.flags.push(f);
   const level = (id: 'coalition' | 'inspections', n: number) => {
@@ -1070,7 +1071,7 @@ function applyAnswer(s: GameState, a: Answer, cause?: string) {
     st.stage = (st.stage + 1) as 1 | 2 | 3;
     if (st.stage === 3) st.imminentSince = s.round;
   }
-  if (a.later) s.requests.later.push({ round: s.round + a.later.rounds, effects: a.later.effects, why: a.later.why, ...(cause !== undefined ? { from: s.round, cause } : {}) });
+  if (a.later) s.requests.later.push({ round: s.round + a.later.rounds, effects: a.later.effects, why: a.later.why, ...(cause !== undefined ? { from: s.round, cause, sourceId } : {}) });
 }
 
 const answerCause = (r: RequestCard, a: Answer) => `${CHARACTERS[r.character].name}: “${a.label}”`;
@@ -1160,8 +1161,9 @@ export function answerRequest(state: GameState, side: Side): { state: GameState;
   const r = REQUEST_BY_ID[p.id];
   const a = r[side];
   const before = clone(s);
-  applyAnswer(s, a, answerCause(r, a));
-  recordChanges(s, snap(before), snap(s), answerCause(r, a), 'request');
+  const source = [p.id, side].join('/');
+  applyAnswer(s, a, answerCause(r, a), source);
+  recordChanges(s, snap(before), snap(s), answerCause(r, a), 'request', undefined, source);
   s.requests.pending.shift();
   s.requests.done.push({ id: r.id, round: s.round, side });
   const inf = s.influence - before.influence;
@@ -1296,7 +1298,7 @@ function blocked(s: GameState, id: CardId): string | null {
   if ((s.uses[id] ?? 0) >= cardUses(id)) return 'Already used up.';
   if (id === 'open_models' && s.europeAiLocked) return 'Locked: Europe gave in to the labs.';
   if ((s.restUntil[id] ?? 0) >= s.round) return 'The diplomats need a round of rest.';
-  if (id === 'inspections' && (s.uses.inspections ?? 0) >= 1 && !inspectionDeal(s)) return 'An accord needs a deal first: an AI incident, the summit, or US–China cooperation 60+.';
+  if (id === 'inspections' && (s.uses.inspections ?? 0) >= 1 && !inspectionDeal(s)) return 'An accord needs a deal first: an AI incident, the summit, or US–China cooperation at 60 or more.';
   if (id === 'licensing_treaty' && zoneOf(s.cooperation) !== 'pause') return `Only in a pause: US–China cooperation ${T.zones.pause} or more.`;
   if (s.played.some((p) => p.id === id)) return 'Already played this round.';
   const cost = cardCost(id, s.uses[id] ?? 0);
@@ -1356,9 +1358,9 @@ function cardFx(s: GameState, p: Pick): Fx[] {
         { key: 'cohesion', amount: C.open_models.cohesion },
       ];
     case 'flexicurity':
-      return [{ key: 'cohesion', amount: C.flexicurity.cohesion }];
+      return [{ key: 'cohesion', amount: staged(s,p.id)?.now ?? C.flexicurity.cohesion }];
     case 'cyber_shield':
-      return [{ key: 'cohesion', amount: C.cyber_shield.cohesion }];
+      return [{ key: 'cohesion', amount: staged(s,p.id)?.now ?? C.cyber_shield.cohesion }];
     case 'oversight_mandate':
       // some labs withhold their newest models, open ones included (Meta, 2024): unless Europe runs models it funded
       // itself, it leans on the big labs that stay
@@ -1454,6 +1456,10 @@ export function playCard(state: GameState, p: Pick, opts: { assumeSuccess?: bool
       break;
     case 'flexicurity':
     case 'cyber_shield':
+      if (s.investmentPilot && !s.tipping && s.round < T.rounds) s.requests.later.push({
+        round: s.round + 1, from: s.round, effects: { cohesion: staged(s,p.id)!.next },
+        cause: name, sourceId: p.id + '/', why: name,
+      });
       for (let i = 1; i <= C[p.id].rounds; i++) s.penalties.push({ round: s.round + i, amount: C[p.id].influence, card: p.id, from: s.round });
       break;
     case 'pause_call':
@@ -1470,7 +1476,7 @@ export function playCard(state: GameState, p: Pick, opts: { assumeSuccess?: bool
       delete s.opportunities[p.id];
       break;
   }
-  recordChanges(s, a, snap(s), name, 'card');
+  recordChanges(s, a, snap(s), name, 'card', undefined, [p.id, p.option ?? ''].join('/'));
   // spent cards leave the hand
   if ((s.uses[p.id] ?? 0) >= cardUses(p.id)) s.hand = s.hand.filter((c) => c !== p.id);
   return s;
@@ -1482,6 +1488,12 @@ function cardTitle(s: GameState, id: CardId): string {
   return def.levels ? def.levels[Math.min(s.uses[id] ?? 0, def.levels.length - 1)] : def.name;
 }
 
+function staged(s: GameState, id: CardId) {
+  if (!s.investmentPilot || (id !== 'flexicurity' && id !== 'cyber_shield')) return;
+  const next = id === 'flexicurity' ? 4 : 1;
+  return { now: T.cards[id].cohesion - next, next: s.tipping || s.round >= T.rounds ? 0 : next };
+}
+
 function cardView(s: GameState, id: CardId): CardView {
   const def = cardDef(id);
   const n = s.uses[id] ?? 0;
@@ -1490,6 +1502,7 @@ function cardView(s: GameState, id: CardId): CardView {
   const exp = s.opportunities[id];
   return {
     id,
+    staged: staged(s, id),
     name: def.name,
     title: def.levels ? def.levels[Math.min(n, def.levels.length - 1)] : def.name,
     cost: cardCost(id, n),
@@ -2076,6 +2089,12 @@ export function ending(s: GameState): EndingView {
       const ups: Chip[] = p.option && def.options ? def.options.find((o) => o.id === p.option)!.ups : def.ups;
       const name = (p.option && def.options?.find((o) => o.id === p.option)?.name) || (def.levels ? def.levels[Math.min(nth, def.levels.length - 1)] : def.name);
       if (p.failed) return { round: r.round, date: dateLabel(r.round), name, ups: [], downs: [], failed: def.failure?.text ?? 'It did not work.' };
+      const split = staged(s, p.id);
+      if (split && (p.id === 'flexicurity' || p.id === 'cyber_shield')) {
+        const original = moveText(GAUGE_LABEL.cohesion, T.cards[p.id].cohesion);
+        const shown = ups.map(u => u.text === original ? { ...u, text: moveText(GAUGE_LABEL.cohesion, split.now) } : u);
+        return { round: r.round, date: dateLabel(r.round), name, ups: shown, downs: def.downs };
+      }
       return { round: r.round, date: dateLabel(r.round), name, ups, downs: def.downs };
     }),
   );
@@ -2313,7 +2332,7 @@ function yours(s: GameState, r: RoundRecord): ChoiceLine[] {
       continue;
     }
     // the independent audit shows the true AI safety, by the player's choice: its move says so
-    const now = moves(prev!.changes.filter((c) => c.by === 'card' && c.cause === filed)).map((m) => (p.id === 'audit' && m.key === 'confidence' ? { ...m, audited: true } : m));
+    const now = moves(prev!.changes.filter((c) => c.by === 'card' && (c.sourceId ? c.sourceId === [p.id, p.option ?? ''].join('/') : c.cause === filed))).map((m) => (p.id === 'audit' && m.key === 'confidence' ? { ...m, audited: true } : m));
     // a card that alone prepares Europe for a threat says so, as the map's shield does
     const t = def.protects && def.protects !== 'incident' ? s.threats[def.protects] : null;
     if (t && def.protects && !(t.struck && (t.struckRound ?? 0) <= prev!.round)) now.push(textMove(`${THREAT_BY_ID[def.protects].name}: prepared`, 1, 'protects', def.protects));
@@ -2326,7 +2345,7 @@ function yours(s: GameState, r: RoundRecord): ChoiceLine[] {
     const card = REQUEST_BY_ID[q.id];
     const a = card[q.side];
     const cause = answerCause(card, a);
-    const now = moves(r.changes.filter((c) => c.by === 'request' && c.cause === cause));
+    const now = moves(r.changes.filter((c) => c.by === 'request' && (c.sourceId ? c.sourceId === [q.id, q.side].join('/') : c.cause === cause)));
     if (q.inf) now.push({ key: 'influence', delta: q.inf, tone: q.inf > 0 ? 1 : -1 });
     if ((a.effects.truth ?? 0) > 0) now.push(textMove('Real safety up (not shown)', 1, 'truth'));
     if (a.coalition) now.push(textMove('A partner joins the coalition', 1));
@@ -2340,7 +2359,7 @@ function yours(s: GameState, r: RoundRecord): ChoiceLine[] {
   const landed = new Map<string, ChoiceLine>();
   for (const c of r.changes) {
     if (c.by !== 'later' || !c.from) continue;
-    const k = `${c.from.round}|${c.from.choice}|${c.cause}`;
+    const k = `${c.from.round}|${c.from.sourceId ?? c.from.choice}|${c.cause}`;
     const line = landed.get(k) ?? { kind: 'later' as const, choice: c.from.choice, round: c.from.round, result: null, now: [], later: [], why: c.cause };
     const m = changeMove(c);
     if (m) line.now.push(m);

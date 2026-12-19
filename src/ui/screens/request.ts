@@ -12,7 +12,7 @@ import { announce, reducedMotion, tryFocus } from '../a11y';
 import { sentences, stop, t, tc, th, tr } from '../../i18n';
 import { GAUGE_LABEL } from '../../data/copy';
 import type { Chip } from '../../engine/types';
-import { basisRef, chips, esc, kbd, link, provTag } from '../format';
+import { basisRef, chips, englishText, esc, kbd, link, provTag } from '../format';
 import type { Hidden } from '../fx';
 import { glossed } from '../glossary';
 import { openModal, wait } from '../modal';
@@ -94,7 +94,7 @@ function requestHtml(v: RequestView, date: string, hidden?: Hidden): string {
     <p class="req-text" id="req-text">${esc(t('ui.quote.open', '“'))}${glossed(v.text, seen)}${esc(t('ui.quote.close', '”'))}</p>
     ${costsInfluence(v) ? '' : `<p class="req-free">${esc(t('ui.request.free', 'Free of Influence: the cost is in the answer.'))}</p>`}
     <div class="req-answers" role="group" aria-label="${esc(t('ui.request.yourAnswer', 'Your answer'))}">${answerButton(v.left, hidden)}${answerButton(v.right, hidden)}</div>
-    <details class="learn"><summary>${esc(t('ui.request.learnMore', 'Learn more'))}</summary><p>${glossed(v.learnMore.text, seen)}</p><p class="src">${esc(t('ui.fact.source', 'Source:'))} ${link(v.learnMore.source)}</p><p class="basis">${esc(basis)} <span lang="en">${esc(stop(basisRef(v.basis, true)))}</span></p></details>
+    <details class="learn"><summary>${esc(t('ui.request.learnMore', 'Learn more'))}</summary><p>${glossed(v.learnMore.text, seen)}</p><p class="src">${esc(t('ui.fact.source', 'Source:'))} ${link(v.learnMore.source)}</p><p class="basis">${esc(basis)} ${englishText(stop(basisRef(v.basis, true)))}</p></details>
     <p class="req-hint" aria-hidden="true">${th('ui.request.hint', 'Click an answer, swipe the card, or press {left} {right} (once to look, twice to answer).', { left: '<kbd>←</kbd>', right: '<kbd>→</kbd>' })}</p>
   </div>`;
 }
