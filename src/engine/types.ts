@@ -220,10 +220,11 @@ export interface RequestState {
   done: { id: string; round: number; side: Side }[];
   /** this round's requests still to answer, with when they come during the six months (0–1) */
   pending: { id: string; at: number }[];
-  /** this round's requests, answered or not (for the feed) */
-  round: { id: string; at: number; side: Side | null }[];
-  /** delayed effects of earlier answers */
-  later: { round: number; effects: ReqEffects; why: string }[];
+  /** this round's requests, answered or not (for the feed); `inf`: the Influence the answer spent or gained */
+  round: { id: string; at: number; side: Side | null; inf?: number }[];
+  /** delayed effects of earlier answers; `from` (the round answered) and `cause` (the answer, as the feed names it:
+   *  "Dana Whitfield: “Sign it”") tag the change with the choice that caused it when it lands */
+  later: { round: number; effects: ReqEffects; why: string; from?: number; cause?: string }[];
   /** the round each opportunity's window opened */
   opened: Record<string, number>;
 }
@@ -239,6 +240,8 @@ export interface AnswerView {
   tag: 'safety' | 'claim' | null;
   /** "Race → Pause" when the world would change, else null */
   world: string | null;
+  /** The round a delayed cost of this answer would land in (its chip says "Later: …"), else null. */
+  laterRound: number | null;
 }
 
 export interface RequestView {
@@ -357,8 +360,52 @@ export interface Change {
   text: string;
   cause: string;
   tone: -1 | 0 | 1;
-  /** Set when the player caused it (a card, or an answer to a request): kept out of "What changed". */
-  by?: 'card' | 'request';
+  /** Set when the player caused it (a card, an answer to a request, or an earlier answer's delayed effect): listed
+   *  under the player's own choices in "What changed", never with what the world did. */
+  by?: 'card' | 'request' | 'later';
+  /** The visible move as a number (after − before; for `margin`, the verified part), or Europe's AI after the move. */
+  d?: number;
+  to?: EuropeAi;
+  /** A delayed effect (`by: 'later'`): the choice that caused it and the round it was made. */
+  from?: { round: number; choice: string };
+}
+
+/** One visible move in "What changed": a gauge's change as a number (`margin`: the verified part of AI safety;
+ *  `confidence`: what the labs claim), Europe's AI, Influence, or what a card or an answer says it does, worded by the
+ *  engine in `text` (English: "AI theft: prepared", "Real safety up (not shown)"). Public values only. */
+export interface Move {
+  /** `truth`: the card or answer raises the real safety (never a number: "Real safety up (not shown)"); `protects`:
+   *  Europe is now prepared for `threat`; `grows`: `threat` grows a stage; `text`: anything else, in words. */
+  key: GaugeKey | 'margin' | 'europeAi' | 'influence' | 'truth' | 'protects' | 'grows' | 'text';
+  delta: number;
+  to?: EuropeAi;
+  threat?: ThreatId;
+  text?: string;
+  /** AI safety as the independent audit shows it (the truth, by the player's choice), not what the labs claim. */
+  audited?: boolean;
+  /** +1 good for the player, −1 bad, 0 neutral */
+  tone: -1 | 0 | 1;
+}
+
+/**
+ * One of the player's own choices in "What changed" (v4, playtest of 17 Nov: choice → effect now → effect later → why).
+ * A round's summary lists the decisions that closed the round before (they shaped these six months), the requests
+ * answered during it, and the delayed effects of earlier choices that landed in it (`kind: 'later'`).
+ */
+export interface ChoiceLine {
+  kind: 'card' | 'request' | 'later';
+  /** English: a card's name (or its ask's), or an answer as the feed names it ("Dana Whitfield: “Sign it”"). */
+  choice: string;
+  /** The round the choice was made in. */
+  round: number;
+  /** A card that can fail: whether it worked this time (null for a card that always works, and for answers). */
+  result: 'worked' | 'failed' | null;
+  /** What it moved at once (for `later`: what landed now). */
+  now: Move[];
+  /** What it will still move in a later round, as planned (public values only). */
+  later: { round: number; moves: Move[] }[];
+  /** One short reason, English, when one exists: why a delayed effect landed, why diplomacy failed. */
+  why: string | null;
 }
 
 export interface Pick {
@@ -366,6 +413,8 @@ export interface Pick {
   option?: string;
   /** Set by the engine on a played card that did not work (v4: diplomatic and external cards can fail). */
   failed?: boolean;
+  /** Set by the engine on a played card that could have failed (whether or not it did). */
+  chance?: boolean;
 }
 
 /** How likely a card that can fail is to work, in words only (public values; never a number). */
@@ -398,8 +447,8 @@ export interface RoundRecord {
   letter: string | null;
   /** Public values at the end of the round (after decisions), for the gauges' sparklines. */
   values: PublicValues;
-  /** The round's requests and the answers given. */
-  requests: { id: string; at: number; side: Side | null }[];
+  /** The round's requests and the answers given (`inf`: the Influence an answer spent or gained). */
+  requests: { id: string; at: number; side: Side | null; inf?: number }[];
   /** v4: the round's social events (strikes, protests, scandals, good news). */
   social?: SocialRecord[];
 }
@@ -455,8 +504,8 @@ export interface GameState {
   uses: Partial<Record<CardId, number>>;
   /** A card cannot be played again until after this round (talks rest one round). */
   restUntil: Partial<Record<CardId, number>>;
-  /** Influence lost at a given round, and why. */
-  penalties: { round: number; amount: number; card: CardId }[];
+  /** Influence lost at a given round, and why; `from`: the round the card was played (for "What changed"). */
+  penalties: { round: number; amount: number; card: CardId; from?: number }[];
   /** The true Confidence is shown until the end of this round (independent audit). */
   auditUntil: number;
   /** Opportunities available up to and including this round. */
@@ -633,6 +682,8 @@ export interface PreviewView {
   /** Public before → after, one line per gauge that moves. */
   impacts: Impact[];
   notes: string[];
+  /** Influence the selection costs in later rounds, by round and card (English card name), in the order played. */
+  later: { round: number; influence: number; card: string }[];
   headingBefore: string;
   headingAfter: string;
   /** World names before and after ("Race" → "Pause"); equal when the world does not change. */
@@ -762,4 +813,6 @@ export interface FeedRound {
   items: FeedItem[];
   /** "What changed": the three biggest changes of the six months with their cause (not the player's own). */
   summary: Change[];
+  /** "What changed", first: the player's own choices and what they did (see ChoiceLine). */
+  yours?: ChoiceLine[];
 }

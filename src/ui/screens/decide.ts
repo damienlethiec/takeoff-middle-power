@@ -13,9 +13,9 @@ import type { EngineApi } from '../../engine/api';
 import type { CardView, GameState, Pick, PreviewView, ThreatView } from '../../engine/types';
 import { CARD_BY_ID, FAMILIES, type Face } from '../../data/cards';
 import { impactWords } from '../../data/effects';
-import { onLangChange, sentences, stop, t, tc, tn, tr, trIn } from '../../i18n';
+import { onLangChange, sentences, stop, t, tc, tn, tpl, tr, trIn } from '../../i18n';
 import { announce, reducedMotion } from '../a11y';
-import { ICON, basisRef, chips, colon, colonHtml, esc, factBox, kbd, provTag } from '../format';
+import { ICON, basisRef, chips, colon, colonHtml, esc, factBox, kbd, provTag, signed } from '../format';
 import { FAMILY_ICON, GICON, faceHtml, faceWords, joinOf, type Hidden } from '../fx';
 import { glossed } from '../glossary';
 import { modalOpen, openModal, wait } from '../modal';
@@ -120,6 +120,19 @@ function cardHtml(x: Tile, o: { selected: boolean; recommended: boolean; fresh: 
  *  effects ("Only in a pause", "Inspections sharper"). Matched on the engine's English, before translation. */
 const SAID_BY_ICONS = /^(US–China cooperation:|Social cohesion:|AI safety:|AI safety shown:|Real safety up|Protects against|Influence [+−]|Europe’s AI → (Open|Dependent)$|Shows the true|Accord: (US–China|real safety|Influence)|Level 2: Influence|AI theft: cut|Ransomware threat grows|Softens job shocks|Washington retaliates)/;
 const extra = (c: CardView) => [...c.ups, ...c.downs].filter((x) => !SAID_BY_ICONS.test(x.text));
+
+/** What the selection costs in later rounds, one line per card, in the words "What changed" will use once it is
+ *  decided: "Hire testers for the AI Office → Later (round 4): Influence −1". */
+function laterHtml(pv: PreviewView): string {
+  const cards = [...new Set(pv.later.map((x) => x.card))];
+  if (!cards.length) return '';
+  const line = (card: string) =>
+    pv.later
+      .filter((x) => x.card === card)
+      .map((x) => esc(tpl('engine.answer.laterRound', { n: x.round, list: tpl('engine.labelNumber', { label: t('ui.influence.name', 'Influence'), n: signed(x.influence) }) })))
+      .join('<span aria-hidden="true"> · </span><span class="sr-only">. </span>');
+  return `<ul class="dk-later">${cards.map((c) => `<li><b>${esc(tr(c))}</b> <span aria-hidden="true">→</span><span class="sr-only">:</span> ${line(c)}</li>`).join('')}</ul>`;
+}
 
 /** The full card in a dialog centred in the window (a bottom sheet on a phone). */
 async function showDetails(x: Tile, o: { selected: boolean; lever: Tile | null; hidden?: Hidden }): Promise<void> {
@@ -248,7 +261,7 @@ export async function showDecision(e: EngineApi, s: GameState, date: string, vie
     const pv = picks.length ? e.preview(s, picks) : null;
     view.onPreview(pv);
     notesEl.innerHTML = pv
-      ? `<h3 class="dk-side-h">${esc(t('ui.decide.selection', 'Your selection'))}</h3>${pv.ok ? `<p>${esc(pv.notes.map(tr).join(' '))}</p>` : `<p class="bad-text">${esc(tr(pv.reason ?? ''))}</p>`}`
+      ? `<h3 class="dk-side-h">${esc(t('ui.decide.selection', 'Your selection'))}</h3>${pv.ok ? `${pv.notes.length ? `<p>${esc(pv.notes.map(tr).join(' '))}</p>` : ''}${laterHtml(pv)}` : `<p class="bad-text">${esc(tr(pv.reason ?? ''))}</p>`}`
       : `<p class="muted small">${esc(t('ui.decide.selectShort', 'Click cards to select them: the gauges above show their effect.'))}</p>`;
     const covering = new Map<string, string>();
     for (const p of picks) {

@@ -7,7 +7,7 @@ import { random, randomInt, seedToRng, type RngHolder } from '../src/engine/rng'
 import type { GameState, Pick } from '../src/engine/types';
 
 /** View fields that are ids, enums or references, never shown as text (sources and basis references stay English). */
-const SKIP = new Set(['id', 'key', 'kind', 'tone', 'region', 'world', 'friend', 'mood', 'slot', 'basis', 'prov', 'source', 'url', 'threat', 'protects', 'protectedBy', 'family', 'stage', 'certainty', 'gauge', 'targetKind', 'met', 'side', 'tag', 'recommend', 'option', 'pace', 'outcome', 'social', 'move', 'character', 'moved', 'preparedBy']);
+const SKIP = new Set(['id', 'key', 'kind', 'tone', 'region', 'world', 'friend', 'mood', 'slot', 'basis', 'prov', 'source', 'url', 'threat', 'protects', 'protectedBy', 'family', 'stage', 'certainty', 'gauge', 'targetKind', 'met', 'side', 'tag', 'recommend', 'option', 'pace', 'outcome', 'social', 'move', 'character', 'moved', 'preparedBy', 'result', 'to']);
 
 function collect(out: Set<string>, x: unknown, field = '') {
   if (typeof x === 'string') {
