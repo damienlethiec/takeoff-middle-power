@@ -154,7 +154,7 @@ describe('the heading line and AI safety’s caption in every language', () => {
     it(`${l}: the line names the world and its goal; the gauge’s caption keeps the goal at rest`, () => {
       useCatalog(l, l === 'en' || l === 'xx' ? {} : readJson(join(I18N_DIR, `${l}.json`)));
       const d = h.decides;
-      const label = tr(d.label);
+      const label = plain(tr(d.label)); // inside a sentence: no soft hyphens
       const line = headingLineHtml(h);
       // the visible line: the goal's gauge and its bar, then its status
       expect(line.html).toContain(`<b class="num">${d.bar}</b>`);

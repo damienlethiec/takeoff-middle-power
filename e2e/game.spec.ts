@@ -163,7 +163,7 @@ async function checkEnding(page: Page, s: Session) {
   await expect(end.getByRole('heading', { level: 1 })).not.toBeEmpty();
   await expect(end.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(end.getByText(/^A (good|bad) ending$/)).toBeVisible();
-  await expect(end.locator('.end-why')).toContainText(/: [a-z].+\.$/);
+  await expect(end.locator('.end-why')).toContainText(/: [A-Z].+\.$/);
   // the year in the headings is the year the game ended (the tipping point's, or 2031 after the last round)
   const year = /^H[12] (20\d\d) · /.exec((await end.locator('.dateline').first().textContent()) ?? '')?.[1];
   expect(year).toBeTruthy();
