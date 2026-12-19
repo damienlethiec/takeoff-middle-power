@@ -72,11 +72,11 @@ export async function showWorlds(current: WorldId, h?: HeadingView, ai?: EuropeA
          <p>${esc(tr(h.meaning))} ${esc(tc(`world.${h.world}.explain`, WORLDS[h.world].explain))}</p>
          <p>${esc(
            t('ui.worlds.nowNeeds', 'To end well here: {gauge} must reach {bar} (you: {you}, {status}), and {net} must stay at {floor} or more (you: {you2}, {status2}).', {
-             gauge: tr(h.decides.label),
+             gauge: plain(tr(h.decides.label)),
              bar: h.decides.bar,
              you: tr(h.decides.you),
              status: statusWord(statusOf(h.decides)),
-             net: tr(h.net.label),
+             net: plain(tr(h.net.label)),
              floor: h.net.bar,
              you2: tr(h.net.you),
              status2: statusWord(statusOf(h.net)),

@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { I18N_DIR, LOCALES, buildEnglish, checkLocale, readJson, stringify } from '../scripts/i18n-lib';
 import { engineStrings } from '../scripts/i18n-coverage';
-import { englishEntries, known, t, th, tn, tr, useCatalog } from '../src/i18n';
+import { englishEntries, known, plain, sentences, stop, t, th, tn, tr, trIn, ucFirst, useCatalog } from '../src/i18n';
+import { basisRef, colon, semiList } from '../src/ui/format';
 import { numberKey } from '../src/i18n/match';
 import { pseudo } from '../src/i18n/pseudo';
 import { createInitialState, heading } from '../src/engine/index';
@@ -174,4 +175,29 @@ describe('the heading line and AI safety’s caption in every language', () => {
       expect(safetyCaption(long, short, '', false)).toEqual({ long, short });
     });
   }
+});
+
+describe('composed text in every language (review 2)', () => {
+  it('joins sentences without stray punctuation or doubled spaces', () => {
+    expect(sentences('Selected Audit.', '', null, 'Tab to Confirm.')).toBe('Selected Audit. Tab to Confirm.');
+    expect(stop('Takeoff in ~1–2 rounds')).toBe('Takeoff in ~1–2 rounds.');
+    expect(stop('It did not work.')).toBe('It did not work.');
+    expect(ucFirst('anti-AI protests')).toBe('Anti-AI protests');
+    expect(plain('Bez\u00adpie\u00adczeń\u00adstwo AI')).toBe('Bezpieczeństwo AI');
+  });
+
+  it('gives a string with two meanings its own key at each use', () => {
+    const fr = JSON.parse(readFileSync(join(I18N_DIR, 'fr.json'), 'utf8')) as Record<string, string>;
+    useCatalog('fr', fr);
+    expect(trIn('engine.event.', 'Protest')).toBe(fr['engine.event.protest']);
+    expect(trIn('engine.odds.', 'Europe holds together')).toBe(fr['engine.odds.holds']);
+  });
+
+  it('uses the language’s own colon and semicolon, and shows no source id in a basis', () => {
+    useCatalog('fr', { 'engine.colon': '{name}\u00a0: {what}', 'engine.list.semicolon': '{a}\u202f; {b}' });
+    expect(colon('Sûreté de l’IA', '64')).toBe('Sûreté de l’IA\u00a0: 64');
+    expect(semiList(['A', 'B', 'C'])).toBe('A\u202f; B\u202f; C');
+    expect(basisRef({ kind: 'real', ref: 'aiOffice: the AI Office’s evaluation powers' })).toBe('The AI Office’s evaluation powers');
+    expect(basisRef({ kind: 'ai2027', ref: 'AI 2027, "Late 2026: AI Takes Some Jobs"' }, true)).toBe('“Late 2026: AI Takes Some Jobs”');
+  });
 });
