@@ -130,7 +130,7 @@ describe('Influence', () => {
     expect(nextIncome({ ...s, cohesion: 60, coalition: 2 }).reasons.join(' ')).toMatch(/public backs you.*Allies/i);
     // unused political weight wears off: more than `fadeAbove` kept brings `fade` less
     expect(nextIncome({ ...s, influence: T.influence.fadeAbove + 1 }).next).toBe(2 - T.influence.fade);
-    expect(nextIncome({ ...s, influence: T.influence.fadeAbove + 1 }).reasons.join(' ')).toMatch(/Unused weight fades −1/);
+    expect(nextIncome({ ...s, influence: T.influence.fadeAbove + 1 }).reasons.join(' ')).toMatch(/Kept more than 4 −1/);
     const rich = { ...s, influence: 9, cohesion: 70, coalition: 2 };
     expect(startRound(endRound(rich).state).influence).toBe(10);
   });

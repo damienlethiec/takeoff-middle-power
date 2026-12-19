@@ -197,6 +197,29 @@ The game ships in English plus French, German, Spanish and Polish; translators' 
 - The EU's AI Office takes the AI Act's term in each language (Art. 64); French and Spanish terms to confirm on
   EUR-Lex.
 
+## Polish playtest: quick wins (Dec 2026)
+
+Thirteen Polish players (17 Nov 2026; 8 on phones) finished the game; the main obstacle they named was too much text.
+The owner's constraint: easier to understand without more reading. Text and small UI changes only (the seeded
+simulation is byte-identical):
+
+- **Floors**: a gauge's floor said "Floor 45: never fall below"; it counts at the end (as the goal does), so it now
+  says "Keep at least 45 to end well".
+- **Cooperation's zones** in words: "Pause from 60, Race from 30 to 59, Rupture below 30" (was "Pause 60+…"); the
+  gauge's caption goes through the catalog ("from 60", Polish „od 60 pkt").
+- **The locked cards' line** says "Not available this round (n)" (was "Not available yet": read as every future card;
+  it holds only cards in hand blocked this round for another reason than their cost).
+- **Influence as three steps**, earn, spend, keep, in its tip, Help and its "?" dialog, which now opens on next
+  round's income. The rule did not change: Influence kept above 4 lowers the next round's income by 1, never the
+  amount kept; the income's reason says "Kept more than 4 −1" (was "Unused weight fades −1", read as the savings
+  shrinking).
+- **English text in other languages** (one Polish report, not reproduced): every pl string is translated (`npm run
+  i18n:check -- pl`: 100%), and a two-game corpus showed no English outside sources and the basis references. The
+  basis references ("Based on: …", "This request echoes …", the ending's basis, the provenance tag's tooltip) now carry
+  "(in English)" in other languages, as the sources already did.
+- **Polish wording**: decisions, not cards to play („Wybierz decyzje”, „Pomiń decyzje”); see
+  `docs/language-review/pl.md`.
+
 ## Known issues
 
 1. **Not playtested with the target audience** (as for v3). A game is now busier: requests and the feed add reading; the 10-minute target needs checking.

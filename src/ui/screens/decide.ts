@@ -2,7 +2,7 @@
 // the heading line stay in view. One grid of compact cards, all the same size (about three columns on a laptop, two
 // on a tablet, a list on a phone): name, cost, a one-line purpose and every effect as an icon with arrows, plus the
 // chance word for cards that can fail. The chief of staff's recommendation comes first, then what can be played,
-// then what costs too much; cards not available yet wait behind one line that opens them. Everything else (the
+// then what costs too much; cards blocked this round for another reason wait behind one line that opens them. Everything else (the
 // full text, conditions, levels, the chance's reason, the provenance) is in Details, a dialog centred in the window (a bottom
 // sheet on a phone). The right column has the chief of staff's advice, the active threats and the selection's notes.
 // Selecting cards previews their effect on the real gauges and the heading line (the app draws it from the preview
@@ -15,7 +15,7 @@ import { CARD_BY_ID, FAMILIES, type Face } from '../../data/cards';
 import { impactWords } from '../../data/effects';
 import { onLangChange, sentences, stop, t, tc, tn, tr, trIn } from '../../i18n';
 import { announce, reducedMotion } from '../a11y';
-import { ICON, basisRef, chips, colon, colonHtml, esc, factBox, kbd, provTag } from '../format';
+import { ICON, basisRef, chips, colon, colonHtml, englishText, esc, factBox, kbd, provTag } from '../format';
 import { FAMILY_ICON, GICON, faceHtml, faceWords, joinOf, type Hidden } from '../fx';
 import { glossed } from '../glossary';
 import { modalOpen, openModal, wait } from '../modal';
@@ -145,7 +145,7 @@ async function showDetails(x: Tile, o: { selected: boolean; lever: Tile | null; 
      ${!o.selected && o.lever ? `<p class="bad-text">${GICON.lock} ${esc(leverLine(o.lever))}</p>` : !c.playable && !o.selected && c.reason ? `<p class="bad-text">${GICON.lock} ${esc(tr(c.reason))}</p>` : ''}
      ${c.example ? factBox(c.example, t('ui.card.example', 'Real-world example')) : ''}
      ${c.costLine ? factBox(c.costLine, t('ui.card.realCost', 'What this costs in the real world')) : ''}
-     <p class="muted small">${esc(t('ui.basis.basedOn', 'Based on:'))} <span lang="en">${esc(stop(basisRef(c.basis)))}</span></p>
+     <p class="muted small">${esc(t('ui.basis.basedOn', 'Based on:'))} ${englishText(stop(basisRef(c.basis)))}</p>
      <div class="row-btns"><button type="button" class="btn-primary" data-primary data-escape data-action="ok">${esc(t('ui.card.back', 'Back to the cards'))} ${kbd('esc')}</button></div>`,
     { closeX: true, cls: 'info card-details', overlayCls: 'card-ov', label: title, describedBy: '.proposal' },
   );
@@ -276,7 +276,7 @@ export async function showDecision(e: EngineApi, s: GameState, date: string, vie
     handEl.innerHTML = cards.length
       ? `${now.length ? `<ul class="cards">${now.map(card).join('')}</ul>` : ''}${
           held.length
-            ? `<button type="button" class="dk-more" aria-expanded="${laterOpen}" aria-controls="dk-later">${GICON.lock}<span>${esc(t('ui.decide.later', 'Not available yet ({n})', { n: held.reduce((n, c) => n + tilesOf(c).length, 0) }))}</span><span class="dk-more-c" aria-hidden="true">${laterOpen ? '▴' : '▾'}</span></button><ul class="cards later" id="dk-later"${laterOpen ? '' : ' hidden'}>${held.map(card).join('')}</ul>`
+            ? `<button type="button" class="dk-more" aria-expanded="${laterOpen}" aria-controls="dk-later">${GICON.lock}<span>${esc(t('ui.decide.later', 'Not available this round ({n})', { n: held.reduce((n, c) => n + tilesOf(c).length, 0) }))}</span><span class="dk-more-c" aria-hidden="true">${laterOpen ? '▴' : '▾'}</span></button><ul class="cards later" id="dk-later"${laterOpen ? '' : ' hidden'}>${held.map(card).join('')}</ul>`
             : ''
         }`
       : `<p class="muted">${esc(t('ui.decide.empty', 'No cards in your hand.'))}</p>`;

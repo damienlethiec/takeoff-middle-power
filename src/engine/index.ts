@@ -308,10 +308,11 @@ export function nextIncome(s: GameState, forRound = s.round + 1): IncomeView {
     n += 1;
     reasons.push('Allies share the load +1');
   }
-  // political weight left unused for long wears off (27 Oct: acting early must matter)
+  // political weight left unused for long wears off (27 Oct: acting early must matter): keeping more than
+  // `fadeAbove` lowers the next income, never the amount kept
   if (s.influence > I.fadeAbove) {
     n -= I.fade;
-    reasons.push(`Unused weight fades ${signed(-I.fade)}`);
+    reasons.push(`Kept more than ${I.fadeAbove} ${signed(-I.fade)}`);
   }
   for (const p of s.penalties.filter((x) => x.round === forRound)) {
     n += p.amount;
@@ -1284,7 +1285,7 @@ function blocked(s: GameState, id: CardId): string | null {
   if ((s.uses[id] ?? 0) >= cardUses(id)) return 'Already used up.';
   if (id === 'open_models' && s.europeAiLocked) return 'Locked: Europe gave in to the labs.';
   if ((s.restUntil[id] ?? 0) >= s.round) return 'The diplomats need a round of rest.';
-  if (id === 'inspections' && (s.uses.inspections ?? 0) >= 1 && !inspectionDeal(s)) return 'An accord needs a deal first: an AI incident, the summit, or US–China cooperation 60+.';
+  if (id === 'inspections' && (s.uses.inspections ?? 0) >= 1 && !inspectionDeal(s)) return 'An accord needs a deal first: an AI incident, the summit, or US–China cooperation at 60 or more.';
   if (id === 'licensing_treaty' && zoneOf(s.cooperation) !== 'pause') return `Only in a pause: US–China cooperation ${T.zones.pause} or more.`;
   if (s.played.some((p) => p.id === id)) return 'Already played this round.';
   const cost = cardCost(id, s.uses[id] ?? 0);

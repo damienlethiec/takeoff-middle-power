@@ -3,7 +3,7 @@
 
 import type { PendingEvent } from '../../engine/types';
 import { stop, t, tr, trIn } from '../../i18n';
-import { ICON, andList, basisRef, esc, factBox, impactLine, kbd, provTag } from '../format';
+import { ICON, andList, basisRef, englishText, esc, factBox, impactLine, kbd, provTag } from '../format';
 import { glossed } from '../glossary';
 import { openModal } from '../modal';
 
@@ -28,7 +28,7 @@ export async function showBreaking(ev: PendingEvent, date: string, cardNames: st
          : `<p class="label">${esc(t('ui.breaking.whatItDid', 'What it did'))}</p><ul class="imps">${ev.impacts.length ? ev.impacts.map(impactLine).join('') : `<li class="imp flat">${esc(t('ui.breaking.noMove', 'No gauge moved.'))}</li>`}</ul>`
      }
      ${ev.fact ? factBox(ev.fact) : ''}
-     <p class="muted small">${esc(t('ui.basis.basedOn', 'Based on:'))} <span lang="en">${esc(stop(basisRef(ev.basis)))}</span></p>
+     <p class="muted small">${esc(t('ui.basis.basedOn', 'Based on:'))} ${englishText(stop(basisRef(ev.basis)))}</p>
      ${choose ? '' : `<div class="row-btns"><button type="button" class="btn-primary" data-primary data-action="ok">${esc(t('ui.common.continue', 'Continue'))} ${kbd('enter')}</button></div>`}`,
     { cls: 'breaking', label: t('ui.breaking.tag', 'Breaking news'), describedBy: '.scene' },
   );

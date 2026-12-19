@@ -5,7 +5,7 @@
 
 import type { EndingView } from '../../engine/types';
 import { lang, plain, stop, t, tc, th, tr, ucFirst } from '../../i18n';
-import { ICON, basisRef, chips, colon, colonHtml, esc, kbd, link, provTag, signed } from '../format';
+import { ICON, basisRef, chips, colon, colonHtml, englishText, esc, kbd, link, provTag, signed } from '../format';
 import { friendName, friendPortrait, moodWord } from '../friends';
 import { FRIENDS } from '../../data/friends';
 import { ENDING_BY_ID } from '../../data/endings';
@@ -91,7 +91,7 @@ export function renderEnding(root: HTMLElement, v: EndingView, onAgain: () => vo
     <section class="end-story" aria-labelledby="st-h">
       <h2 id="st-h">${esc(t('ui.end.world', 'The world in {year}', { year: v.year }))}</h2>
       <p>${esc(tr(v.story))}</p>
-      <p class="muted small">${th('ui.end.scenario', 'Scenario: {source}. Basis: {basis}.', { source: link(v.source), basis: `<span lang="en">${esc(basisRef(v.basis))}</span>` })}</p>
+      <p class="muted small">${th('ui.end.scenario', 'Scenario: {source}. Basis: {basis}.', { source: link(v.source), basis: englishText(basisRef(v.basis)) })}</p>
     </section>
     ${
       v.friends.length
