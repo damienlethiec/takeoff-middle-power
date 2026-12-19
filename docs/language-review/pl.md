@@ -97,3 +97,125 @@ ludzkiej ręki”), `us_security_pact.right.reaction` („Witamy w gronie wtajem
 - `threat.stage.3` „Tuż-tuż” (colloquial) for *Imminent*.
 - Li Wen („Delegat Chin”) and Sam Okafor („Dziennikarz śledczy”) are masculine; their lines avoid gendered forms,
   so only the role would change if the team decides otherwise.
+
+## Second review (Dec 2026)
+
+The owner found some sentences hard to understand, so every Polish string was read again: first as a player, in a
+dump of two whole seeded games (seeds 3 and 9, every visible text, accessible name and screen-reader announcement),
+then key by key against the English (all 2,078 keys), then the games were replayed and read once more without the
+English. 92 strings changed, in seven commits titled "Polish second review: …" (endings and letters; requests;
+cards; news; threats and Breaking news; interface; engine templates; plus a final typography pass). Most of the
+first review's choices held up; what changed is mostly what only shows in context: sentences the game assembles,
+a word that means two things, a filler that breaks the grammar.
+
+For Marcin: `git log -p --grep "Polish second review" -- src/i18n/pl.json` shows every change. The table below
+lists the 15 most significant ones with an English gloss; the "To confirm" list at the end is where a native
+opinion matters most.
+
+### Terms (final)
+
+The first review's table stands, with these changes and additions:
+
+| English | Polish | Notes |
+|---|---|---|
+| takeoff in ~n rounds (gauge chip) | **do przełomu: ~1 runda / ~2 rundy / ~1–2 rundy** | „przełom za ~1 runda” was the wrong case; the range is always ≤ 4, so „rundy” is right |
+| an exemption (OpenBrain's internal model) | **wyjątek**, „Cofnij wyjątek” | „zwolnienie” also means a layoff, and the game is full of layoffs |
+| export controls (answer labels) | **kontrole eksportu** | „Dołącz do kontroli” read as joining inspections |
+| a coalition level (also used as a card name) | **Sojusz z Brytanią i Norwegią / z Kanadą / z Japonią i Koreą Płd.** | „Wchodzi Kanada” did not work after „Zbliży ich karta:” |
+| the ASML card | **Maszyny ASML jako karta przetargowa** | |
+| a game shortcut (the audit) | **ułatwienie w grze** | „skrót” also means an abbreviation |
+| CFG's worlds in Learn more / news lines | **W scenariuszu CFG o zastoju AI / o wyścigu zbrojeń / o dyplomacji / o gospodarce agentów / o niestabilnej pauzie** | „W zastoju z CFG” read as *in the plateau with CFG* |
+| job-loss items in the feed | **Rynek pracy** (kind label), „fala zwolnień” (map count) | „Praca · Rotterdam” read as *Work* |
+| grids | **sieci energetyczne** | „sieci” alone reads as networks |
+| Silicon blackmail (ending title) | **Szantaż Big Techu** | the game lowers a title's first letter mid-sentence, which turned „Europa” into „europa” |
+| a threat struck / never struck (end screen) | **doszło do tego / nie doszło do tego** | „Kradzież AI: uderzyło” did not agree with feminine names |
+
+### Register and typography
+
+Unchanged from the first review: „ty” for the player, never gendered (no -łeś/-łaś); „wy” when a character speaks
+to Europe, and each line now keeps one or the other (the AI's and OpenBrain's lines mixed them); answer labels are
+2nd-person imperatives or short nouns, and the two answers of a request read as a pair. „ ” quotes, no-break space
+after one-letter words (also before „r.” after a year: 2025 r.), 931 690 € written as „931 690 euro” with a no-break
+space, en dash without spaces in ranges, minus sign −. Six strings that had lost their no-break spaces got them back.
+
+### The 15 most significant fixes
+
+1. `ui.gauge.tippingIn` + `ui.gauge.eta*` — „przełom za ~1 runda” / „przełom za rundy: ~1–2” → „do przełomu: ~1 runda” /
+   „do przełomu: ~1–2 rundy” (*takeoff in ~1 round*; wrong case, and the range read backwards). `engine.eta.range`
+   likewise → „Przełom za ~1–2 rundy”.
+2. `request.rs_internal_warned.*` — „zwolnienie, które potwierdziliście … Cofnij zwolnienie” → „wyjątek … Cofnij
+   wyjątek” (*the exemption you confirmed … Withdraw the exemption*; „zwolnienie” = layoff).
+3. `ending.silicon_blackmail.title` — „Europa zakładniczką Big Techu” → „Szantaż Big Techu”; the Why line showed
+   „…: europa zakładniczką Big Techu.” (*a Europe held hostage by Big Tech*).
+4. `engine.feed.letterMother` — „List od mamy, emerytowana pielęgniarka z Lyonu” (genitive then nominative) → „List:
+   twoja mama, emerytowana pielęgniarka z Lyonu” (*Letter from your mother, a retired nurse in Lyon*), as Léa's.
+5. `ui.map.letterFrom` — „1 list, nadawca: Léa, twoja przyjaciółka z Lyonu, 1 skandal” → „1 list (nadawca: Léa,
+   twoja przyjaciółka z Lyonu), 1 skandal” (*1 letter from Léa, your friend in Lyon, 1 scandal*: the sender melted
+   into the list).
+6. `ui.end.struck*` / `neverStruck*` — „Kradzież AI: uderzyło, ale Europa była gotowa” → „Kradzież AI: doszło do
+   tego, ale Europa była gotowa” (*AI theft: struck, and you were ready*).
+7. 15 `social.*.why` lines — „W zastoju z CFG …” → „W scenariuszu CFG o zastoju AI …” (*In CFG's plateau …*).
+8. `engine.heading.stallsOpen`, `ui.worlds.endWellOpen` — „Dobre zakończenie wymaga: …, Otwartej AI Europy (ty:
+   Zależna)” → „…, AI Europy: Otwarta (ty: Zależna)” (*To end well: …, Europe's AI Open (you: Dependent)*).
+9. `card.coalition.levels.*` — „Wchodzi Kanada” → „Sojusz z Kanadą” (*Canada joins*), so that „Zbliży ich karta:
+   Sojusz z Kanadą” and „Wybrano: Sojusz z Kanadą” read as card names.
+10. `jobShock.job_shock_1.why` — „tańsi agenci AI jako pierwsze pogrążają w chaosie prace młodszych programistów” →
+    „tańsi agenci AI najpierw wywracają do góry nogami rynek pracy młodszych programistów” (*cheaper AI agents throw
+    junior software jobs into turmoil first*; agreement error).
+11. `social.se_pause_smuggling.headline` — „Mimo pauzy na statku towarowym w Gdańsku znaleziono…” (read as *despite
+    the pause on a cargo ship*) → „Na statku towarowym w Gdańsku znaleziono ukryte chipy AI, choć obowiązuje pauza.”
+12. `request.jn_memo.right.label` — „Potwierdź, że ją znamy” (*ją* pointed at nothing in the text, which ends on „to
+    ostrzeżenie”) → „Potwierdź ostrzeżenie” (*Say we've seen it*).
+13. `engine.threat.grows` — „Minus: Rośnie: Kradzież AI” → „Minus: Rośnie zagrożenie: Kradzież AI” (*AI theft grows*).
+14. `threat.blackmail.marker` — „−10, jeśli bez przygotowania nie ustąpisz” (double negative) → „−10 za opór bez
+    przygotowania” (*−10 if you hold firm unprepared*).
+15. `request.ai_autonomy.text`, `request.ai_draft_laws.text`, `request.mk_paris_office.text` — one form of address
+    per line („Twoi inspektorzy … wasz kryzys” → „Twoi inspektorzy … kryzys energetyczny Europy”).
+
+Also: `gauge.aiPower.help` and `intro.0.after` — „świat, który powstał dzięki tobie” (*thanks to you*, praise) →
+„świat, do którego doprowadziły twoje decyzje” (*the world you built*); `leak.leak_sycophant.advice.honest` „Nie
+wypuszczaj inspektorów z laboratoriów” (sounded like detaining them) → „Niech inspektorzy zostaną w laboratoriach”;
+`letter.r1_mistake` „Gratulacje nowej pracy … Tylko moment dziwny” → „Gratuluję nowej pracy … Tylko dziwnie się
+złożyło”.
+
+### Needs code or English changes
+
+These cannot be fixed in `pl.json`; most show in English too.
+
+1. **Missing full stop after the takeoff estimate** in the AI progress gauge's description: „…i gra się kończy.
+   Przełom za ~1 rundę Wzrost o 6 w tej rundzie.” (EN: „Takeoff in ~1 round Up 6 this round.”). The `engine.eta.*`
+   text is joined to the next sentence without punctuation.
+2. **Basis references are English and not in the catalog**: „Na podstawie: aiOffice: the AI Office’s evaluation
+   powers (with AI 2027, …)”, „Ta prośba nawiązuje do AI 2027: AI 2027, "Late 2026: AI Takes Some Jobs".” — a raw
+   source key (`aiOffice`, `aisiO1`) and straight quotes reach the player. Either mark them „(po angielsku)” or show
+   only the section title.
+3. **A character's role is capitalised mid-sentence**: `ui.request.sayArrives` „Léa, Twoja przyjaciółka z Lyonu,
+   tłumaczka, ma prośbę” (EN „Léa, Your friend in Lyon, …”). The role needs lowering in that announcement.
+4. **Lower-case causes at the start of a line** in "What changed": „Spójność społeczna 66 → 64 protesty przeciw AI
+   w Waszyngtonie …” (EN „anti-AI protests in Washington …”): `milestone.*.cause` start lower-case for use after a
+   colon, but are also shown alone.
+5. **Soft hyphens of the AI safety gauge label leak into sentences**: the label `gauge.confidence.label`
+   („Bez­pie­czeń­stwo AI”, hyphenated so it breaks on phones) is reused in announcements and the heading line (33
+   times in two games). Invisible on screen, but the code could strip U+00AD when the label is used in prose.
+6. **Double space** before „Gdyby przełom nastąpił teraz” / „Jeśli AI utknie” in the selection announcement (EN too).
+7. **Advisor vs. zone**: in seed 3, round 5 (US–China cooperation 60, zone Pause), the chief of staff says
+   „Waszyngton i Pekin zrywają ze sobą” (EN „Washington and Beijing are breaking apart”). Worth checking whether
+   `engine.advisor.rupture` should fire there.
+8. **Level names used as card names** in the advisor's line: EN „Canada joins would pull them back.” reads oddly;
+   Polish works around it with „Sojusz z Kanadą”, English may want „Bring in Canada” or the card's own name.
+9. **Round counts in prose without plural keys**: `engine.note.audit`, `engine.note.influenceRounds`,
+   `engine.note.flexicurity`, `ui.fx.influenceRounds`, `ui.fx.reveal` say „przez następne {rounds} rundy”, right for 2–4
+   (today's tuning: 2). If a duration ever reaches 5, these need `.one/.few/.many` keys.
+10. **„Plus: … Minus: Później: Spójność społeczna −2”**: two labels in a row in the answer announcement (EN „Minus:
+    Later: Social cohesion −2”).
+
+### To confirm (native check)
+
+- `epilogue.hot_war.lea` still says „Wiem, że się starasz” (*I know you're trying*): the past tense would gender the
+  player; „Wiem, że to nie twoja wina” is the alternative.
+- `request.cn_theft_denial.right.label` „Neutralność” and `request.pt_joint_tests.left.label` „Własne testy” are
+  nouns facing an imperative („Poprzyj oskarżenie”, „Dołącz do wspólnych testów”); the imperatives („Zachowaj
+  neutralność”) run over the length limit.
+- `threat.stage.3` stays „Tuż-tuż” (*Imminent*); „Zaraz uderzy” is clearer but longer.
+- `ui.request.tagSafety` stays „Realne bezpieczeństwo” for *Real safety work* (a short tag); „Praca nad
+  bezpieczeństwem” loses *real*.
