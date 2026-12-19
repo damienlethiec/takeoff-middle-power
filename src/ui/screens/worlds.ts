@@ -8,7 +8,7 @@ import { ENDING_BY_ID, WORLDS } from '../../data/endings';
 import { SOURCES } from '../../data/sources';
 import { TUNING as T } from '../../data/tuning';
 import type { EuropeAi, HeadingView, WorldId } from '../../engine/types';
-import { t, tc, th, tr } from '../../i18n';
+import { plain, t, tc, th, tr } from '../../i18n';
 import { esc, kbd, link } from '../format';
 import { openModal } from '../modal';
 import { statusOf, statusWord, worldChip } from '../outlook';
@@ -17,7 +17,7 @@ import { aiWord } from './info';
 const ORDER: WorldId[] = ['pause', 'race', 'rupture', 'plateau_open', 'plateau_labs'];
 
 const worldName = (w: WorldId) => tc(`world.${w}.name`, WORLDS[w].name);
-const gaugeName = (k: keyof typeof GAUGE_LABEL) => tc(`gauge.${k}.label`, GAUGE_LABEL[k]);
+const gaugeName = (k: keyof typeof GAUGE_LABEL) => plain(tc(`gauge.${k}.label`, GAUGE_LABEL[k]));
 const endingTitle = (w: WorldId, k: 'good' | 'bad') => `<i>${esc(tc(`ending.${WORLDS[w][k]}.title`, ENDING_BY_ID[WORLDS[w][k]].title))}</i>`;
 
 /** "Washington’s oversight committee would vote 6–4 to slow down…" */
@@ -72,11 +72,11 @@ export async function showWorlds(current: WorldId, h?: HeadingView, ai?: EuropeA
          <p>${esc(tr(h.meaning))} ${esc(tc(`world.${h.world}.explain`, WORLDS[h.world].explain))}</p>
          <p>${esc(
            t('ui.worlds.nowNeeds', 'To end well here: {gauge} must reach {bar} (you: {you}, {status}), and {net} must stay at {floor} or more (you: {you2}, {status2}).', {
-             gauge: tr(h.decides.label),
+             gauge: plain(tr(h.decides.label)),
              bar: h.decides.bar,
              you: tr(h.decides.you),
              status: statusWord(statusOf(h.decides)),
-             net: tr(h.net.label),
+             net: plain(tr(h.net.label)),
              floor: h.net.bar,
              you2: tr(h.net.you),
              status2: statusWord(statusOf(h.net)),

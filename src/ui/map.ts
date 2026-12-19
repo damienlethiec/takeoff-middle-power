@@ -10,7 +10,7 @@ import type { EuropeAi, FriendId, FriendMood, RegionId, SocialKind, ThreatView }
 import { THREAT_BY_ID } from '../data/threats';
 import { FRIENDS } from '../data/friends';
 import { lcFirst, t, tc, tn, tr } from '../i18n';
-import { esc, ICON } from './format';
+import { esc, ICON, semiList } from './format';
 import { KIND_ICON, SOCIAL_ICON } from './feed';
 import { friendPortrait } from './friends';
 import { MAPDATA } from './mapdata';
@@ -482,7 +482,7 @@ export class WorldMap {
     const live2 = views.filter((x) => !x.struck && x.stage > 0);
     this.summaryParts.threats = live2.length
       ? ` ${t('ui.map.sumThreats', 'Threats on the map: {list}.', {
-          list: live2.map((x) => `${tr(x.name)} (${lcFirst(tr(x.stageWord))}, ${x.prepared ? t('ui.map.prepared', 'prepared') : t('ui.map.notPrepared', 'not prepared')})`).join('; '),
+          list: semiList(live2.map((x) => `${tr(x.name)} (${lcFirst(tr(x.stageWord))}, ${x.prepared ? t('ui.map.prepared', 'prepared') : t('ui.map.notPrepared', 'not prepared')})`)),
         })}`
       : ` ${t('ui.threats.none', 'No threat on the map yet.')}`;
     this.writeSummary();
@@ -519,7 +519,7 @@ export class WorldMap {
         .slice(0, 3)
         .map((k) => (k === 'lea' && letter ? `<span class="mc-i mc-face k-lea">${letterIcon(letter)}</span>` : `<span class="mc-i k-${k}">${ICONS[k]}</span>`))
         .join('')}</span>${mine.length > 1 ? `<span class="mc-n" aria-hidden="true">${mine.length}</span>` : ''}<span class="sr-only">${esc(t('ui.map.clusterName', '{region} this round: {list}. Show them', { region: regionTitle(r), list: counts.join(', ') }))}</span>`;
-      b.title = t('ui.map.clusterTitle', '{region} this round: {list}', { region: regionTitle(r), list: counts.join('; ') });
+      b.title = t('ui.map.clusterTitle', '{region} this round: {list}', { region: regionTitle(r), list: semiList(counts) });
       b.classList.toggle('new', true);
       setTimeout(() => b.classList.remove('new'), 900);
     }

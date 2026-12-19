@@ -84,7 +84,8 @@ export function liveRegion(): HTMLElement {
  * each other are read as one, and a message repeated in the same batch is read once.
  */
 export function announce(text: string) {
-  const t = text.trim();
+  // soft hyphens (a gauge's label hyphenated for phones) and doubled spaces never reach the live region
+  const t = text.replace(/\u00ad/g, '').replace(/[ \t]{2,}/g, ' ').trim();
   if (!t) return;
   if (!pending.includes(t)) pending.push(t);
   if (timer) clearTimeout(timer);

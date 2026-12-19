@@ -185,7 +185,7 @@ export const CARDS: CardDef[] = [
     id: 'coalition',
     family: 'diplomacy',
     name: 'Team up with friendly countries',
-    levels: ['UK and Norway join', 'Canada joins', 'Japan and South Korea join'],
+    levels: ['Bring in the UK and Norway', 'Bring in Canada', 'Bring in Japan and South Korea'],
     text: 'Team up with the UK, Norway, Canada, Japan and South Korea. Allies add weight; from level 2 they share the load.',
     short: 'Team up with the UK, Canada, Japan and other mid-sized countries.',
     proposal:
@@ -220,7 +220,7 @@ export const CARDS: CardDef[] = [
     why: 'It only shows the truth; it changes nothing.',
     face: [{ kind: 'reveal', rounds: C.audit.rounds }],
     arrives: { round: TUNING.arrive.audit },
-    basis: game('an audit that sees the true AI safety (real pre-deployment tests only narrow the doubt: aisiO1)'),
+    basis: game('an audit that sees the true AI safety (real pre-deployment tests, such as the UK AI Security Institute’s, only narrow the doubt)'),
   },
   {
     id: 'asml',

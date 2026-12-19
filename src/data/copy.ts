@@ -31,7 +31,7 @@ export const lowText = (reported: number, low: number) => `${low} verified, ${re
  *  below what is verified. The last two arguments are unused and kept for the callers. (The simulation's request
  *  scoring reads the two numbers in these chips.) */
 export const verifiedWord = (lowBefore: number | string, lowAfter: number | string) =>
-  Number(lowAfter) > Number(lowBefore) ? 'more verified' : Number(lowAfter) < Number(lowBefore) ? 'less verified' : 'no more verified';
+  Number(lowAfter) > Number(lowBefore) ? 'more verified' : Number(lowAfter) < Number(lowBefore) ? 'less verified' : 'verified part unchanged';
 export const marginText = (lowBefore: number | string, lowAfter: number | string, _uBefore?: number, _uAfter?: number) =>
   `${GAUGE_LABEL.confidence}: ${verifiedWord(lowBefore, lowAfter)} (${lowBefore} → ${lowAfter})`;
 

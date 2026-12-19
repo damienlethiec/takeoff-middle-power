@@ -4,7 +4,7 @@ import { GAUGE_HELP, GAUGE_LABEL, GAUGE_SUB } from '../../data/copy';
 import { TUNING as T } from '../../data/tuning';
 import type { CardView, EuropeAi, GaugeKey, GaugeView, IncomeView, Leak, ThreatView } from '../../engine/types';
 import { t, tc, th, tr } from '../../i18n';
-import { ICON, esc, kbd } from '../format';
+import { ICON, colonHtml, esc, kbd } from '../format';
 import { glossed } from '../glossary';
 import { openModal } from '../modal';
 
@@ -114,7 +114,7 @@ export async function showInfluenceHelp(influence: number, inc: IncomeView): Pro
        <li>${esc(t('ui.influence.limits', 'Never less than {min} a round; you can hold at most {max}.', { min: sign(I.minIncome), max: I.cap }))}</li>
      </ul>
      <p class="label">${esc(t('ui.influence.next', 'Next round'))}</p>
-     <p>${inc.nextRoundExists ? `<b class="num">${sign(inc.next)}</b>: ${esc(inc.reasons.map(tr).join(' · '))}` : esc(t('ui.influence.last', 'No next round: this is your last Influence.'))}</p>
+     <p>${inc.nextRoundExists ? colonHtml(`<b class="num">${sign(inc.next)}</b>`, esc(inc.reasons.map(tr).join(' · '))) : esc(t('ui.influence.last', 'No next round: this is your last Influence.'))}</p>
      <p class="label">${esc(t('ui.influence.more', 'To earn more'))}</p>
      <p>${esc(
        t('ui.influence.howMore', 'Keep Europe together (Social cohesion {high}+) and build the coalition. Some cards cost Influence for a while: helping workers learn new jobs {flex} a round for {flexRounds} rounds, shielding hospitals {cyber} a round for {cyberRounds} rounds.', {

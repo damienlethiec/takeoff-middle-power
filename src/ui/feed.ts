@@ -13,7 +13,7 @@
 // items stay in the page (a map pin opens their group) and are still announced as they arrive.
 
 import type { Change, FeedItem, FeedRound, SocialKind } from '../engine/types';
-import { t, tn, tr } from '../i18n';
+import { t, tn, tr, ucFirst } from '../i18n';
 import { reducedMotion } from './a11y';
 import { esc, provTag } from './format';
 import { friendPortrait } from './friends';
@@ -176,7 +176,7 @@ export class Feed {
     const title = esc(t('ui.feed.changed', 'What changed'));
     if (!list.length) return `<section class="fd-sum" aria-label="${title}"><${h} class="fd-sum-h">${title}</${h}><p class="muted small">${esc(t('ui.feed.quiet', 'A quiet six months: only the usual drift as the race goes on.'))}</p></section>`;
     return `<section class="fd-sum" aria-label="${title}"><${h} class="fd-sum-h">${title}</${h}><ul>${list
-      .map((c) => `<li class="${c.tone > 0 ? 'good' : c.tone < 0 ? 'bad' : 'flat'}"><b class="num">${esc(tr(c.text))}</b> <span>${esc(tr(c.cause))}</span><span class="sr-only">${c.tone > 0 ? ` ${esc(t('ui.feed.good', '(good for you)'))}` : c.tone < 0 ? ` ${esc(t('ui.feed.bad', '(bad for you)'))}` : ''}</span></li>`)
+      .map((c) => `<li class="${c.tone > 0 ? 'good' : c.tone < 0 ? 'bad' : 'flat'}"><b class="num">${esc(tr(c.text))}</b><span class="sr-only">.</span> <span>${esc(ucFirst(tr(c.cause)))}</span><span class="sr-only">${c.tone > 0 ? ` ${esc(t('ui.feed.good', '(good for you)'))}` : c.tone < 0 ? ` ${esc(t('ui.feed.bad', '(bad for you)'))}` : ''}</span></li>`)
       .join('')}</ul></section>`;
   }
 

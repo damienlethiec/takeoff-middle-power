@@ -9,8 +9,8 @@ import { GAUGE_LABEL } from '../data/copy';
 import { moveWord } from '../data/effects';
 import { THREAT_BY_ID } from '../data/threats';
 import type { CardFamily, GaugeKey, ThreatId } from '../engine/types';
-import { lang, t, tc, tr } from '../i18n';
-import { ICON, esc } from './format';
+import { lang, plain, t, tc, tn, tr } from '../i18n';
+import { ICON, esc, semiList } from './format';
 
 const svg = (body: string, cls = 'ico') =>
   `<svg class="${cls}" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -45,7 +45,7 @@ export const FAMILY_ICON: Record<CardFamily, string> = {
   home: svg('<path d="M2.8 9.4L10 3l7.2 6.4"/><path d="M4.9 8v9.2h10.2V8"/><path d="M8.4 17.2v-4.4h3.2v4.4"/>'),
 };
 
-const gaugeName = (k: GaugeKey) => tc(`gauge.${k}.label`, GAUGE_LABEL[k]);
+const gaugeName = (k: GaugeKey) => plain(tc(`gauge.${k}.label`, GAUGE_LABEL[k]));
 /** "model theft": a name inside a sentence starts lower case (not in German, where nouns keep their capital). */
 const lc = (x: string) => (lang() === 'de' ? x : x.replace(/^(\p{Lu})(?=\p{Ll})/u, (c) => c.toLowerCase()));
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -92,7 +92,7 @@ export function faceWords(f: Face): string {
           ? t('ui.fx.influenceNext', 'Influence {n} next round', { n: signed(f.n) })
           : f.span === 'each'
             ? t('ui.fx.influenceEach', 'Influence {n} a round', { n: signed(f.n) })
-            : t('ui.fx.influenceRounds', 'Influence {n} for {rounds} rounds', { n: signed(f.n), rounds: f.span });
+            : tn('ui.fx.influenceRounds', f.span, { one: 'Influence {n} for {rounds} round', other: 'Influence {n} for {rounds} rounds' }, { n: signed(f.n), rounds: f.span });
       case 'europeAi':
         return tr(`Europe’s AI → ${f.to}`);
       case 'protects':
@@ -107,7 +107,7 @@ export function faceWords(f: Face): string {
             ? t('ui.fx.risk.blackmail', 'Risk: the labs threaten to cut Europe off')
             : t('ui.fx.risk.chipBan', 'Risk: Washington bans European chip-tool sales');
       case 'reveal':
-        return t('ui.fx.reveal', 'Shows the true AI safety for {n} rounds', { n: f.rounds });
+        return tn('ui.fx.reveal', f.rounds, { one: 'Shows the true AI safety for {n} round', other: 'Shows the true AI safety for {n} rounds' });
     }
   })();
   const when = 'when' in f ? f.when : undefined;
@@ -179,8 +179,8 @@ export function faceHtml(list: Face[], words = true, hidden?: Hidden): string {
         g.length === 1
           ? wordsWith(g[0], hidden)
           : when === 'accord'
-            ? t('ui.fx.withAccord', 'With an accord: {fx}', { fx: g.map((f) => wordsWith({ ...f, when: undefined } as Face, hidden)).join('; ') })
-            : t('ui.fx.atLevel2', 'From level 2: {fx}', { fx: g.map((f) => wordsWith({ ...f, when: undefined } as Face, hidden)).join('; ') });
+            ? t('ui.fx.withAccord', 'With an accord: {fx}', { fx: semiList(g.map((f) => wordsWith({ ...f, when: undefined } as Face, hidden))) })
+            : t('ui.fx.atLevel2', 'From level 2: {fx}', { fx: semiList(g.map((f) => wordsWith({ ...f, when: undefined } as Face, hidden))) });
       const mark = when === 'accord' ? `<span class="fxi-when">${GICON.accord}</span>` : when === 'level2' ? `<span class="fxi-when lv">${esc(t('ui.fx.lv2', 'L2'))}</span>` : '';
       // a gauge not on the dashboard yet: dimmed, with a dashed outline (never colour alone; the words say when it joins)
       const hid = (f: Face) => (joinOf(f, hidden) ? ' hid' : '');

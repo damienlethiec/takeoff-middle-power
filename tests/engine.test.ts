@@ -574,7 +574,7 @@ describe('hidden values never leak', () => {
           const pv = preview(s, [{ id: c.id, ...(option ? { option } : {}) }]);
           if (!pv.ok) continue;
           const m = pv.impacts.find((i) => i.key === 'margin');
-          if (m) expect(m.label, c.id).toMatch(/more verified/);
+          if (m) expect(m.label, c.id).toMatch(/more verified|verified part unchanged/);
           // played for real, with any truth: the low end never drops below where it was
           for (const truth of [45, 50, 60]) {
             const after = playCard({ ...s, confidence: { truth, estimate: 60, margin: 15 } }, { id: c.id, ...(option ? { option } : {}) });
@@ -765,7 +765,7 @@ describe('endings', () => {
   it('decides on the true Confidence, and says so in one sentence', () => {
     const s = ended({ ...tip, cooperation: 45, cohesion: 60, confidence: { truth: 58, estimate: 70, margin: 15 } });
     const v = ending(s);
-    expect(v.sentence).toBe(`The superpowers raced. AI safety was 58 (55 verified, the labs claimed 70), below the ${T.worlds.race.target} a race needs: humans lose control of AI.`);
+    expect(v.sentence).toBe(`The superpowers raced. AI safety was 58 (55 verified, the labs claimed 70), below the ${T.worlds.race.target} a race needs: Humans lose control of AI.`);
     expect(v.reveal.truth).toBe(58);
     expect(v.counterfactuals[0]).toMatch(/^With US–China cooperation at 60 or more at takeoff/);
   });
@@ -779,7 +779,7 @@ describe('endings', () => {
 
   it('a safety net that fails is named', () => {
     const v = ending(ended({ ...tip, cooperation: 75, cohesion: 30, confidence: { truth: 70, estimate: 70, margin: 5 } }));
-    expect(v.sentence).toBe(`The superpowers paused and AI safety reached 70, but Social cohesion fell to 30, below the ${T.worlds.pause.floor} a pause needs: the pause breaks down.`);
+    expect(v.sentence).toBe(`The superpowers paused and AI safety reached 70, but Social cohesion fell to 30, below the ${T.worlds.pause.floor} a pause needs: The pause breaks down.`);
   });
 
   it('the Oversight Committee votes at the tipping point once the memo has leaked, and its vote moves the world', () => {
@@ -843,7 +843,7 @@ describe('endings', () => {
   it('every ending view is complete', () => {
     for (const seed of SEEDS.slice(0, 50)) {
       const v = ending(playGame(seed, randomStrategy).final);
-      expect(v.sentence).toMatch(/: [a-z].+\.$/);
+      expect(v.sentence).toMatch(/: [A-Z].+\.$/);
       expect(v.gauges).toHaveLength(4);
       expect(v.friends.map((f) => f.friend)).toEqual(['lea', 'mother', 'malik']);
       for (const f of v.friends) expect(f.text.length).toBeGreaterThan(20);

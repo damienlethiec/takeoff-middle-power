@@ -8,8 +8,8 @@
 // Everything shown comes from heading(s) and preview(s): public values only.
 
 import type { HeadingView, OutlookGauge, WorldId } from '../engine/types';
-import { t, th, tr } from '../i18n';
-import { esc } from './format';
+import { plain, t, th, tr } from '../i18n';
+import { colon, esc } from './format';
 
 /** A target's status, from the low end for AI safety ("could be as low as" must reach it). */
 export type Status = 'on track' | 'short';
@@ -55,12 +55,12 @@ export function headingLineHtml(h: HeadingView, before?: HeadingView): { html: s
   const lead = h.plateau ? t('ui.heading.leadStalls', 'AI may stall, leading to') : t('ui.heading.lead', 'If takeoff happened now:');
   const chips = turned ? `${worldChip(before!.world, tr(before!.name))}<span class="hl-arrow" aria-hidden="true">→</span>${worldChip(h.world, tr(h.name))}` : worldChip(h.world, tr(h.name));
   const status = `<span class="hm ${st === 'on track' ? 'yes' : 'no'}">${stMoved && stWas ? `${esc(statusWord(stWas))} → ` : ''}${esc(statusWord(st))}</span>`;
-  const goal = th('ui.heading.goal', '{gauge} must reach {bar} {status}', { gauge: esc(tr(d.label)), bar: `<b class="num">${d.bar}</b>`, status });
+  const goal = th('ui.heading.goal', '{gauge} must reach {bar} {status}', { gauge: esc(plain(tr(d.label))), bar: `<b class="num">${d.bar}</b>`, status });
   const html = `${before ? `<span class="hl-if">${esc(t('ui.heading.ifConfirm', 'If you confirm:'))}</span> ` : ''}${esc(lead)} ${chips} <span class="hl-sep" aria-hidden="true">·</span> <span class="hl-goal">${goal}</span>`;
   const open = h.needsOpen ? ` ${t('ui.heading.mustBeOpen', 'Europe’s AI must also be Open (it is {ai}).', { ai: h.needsOpen.now === 'open' ? t('ui.europeAi.open', 'Open') : t('ui.europeAi.dependent', 'Dependent') })}` : '';
   const where = turned ? t('ui.heading.turning', '{a} turning into {b}', { a: a(before!.world), b: a(h.world) }) : a(h.world);
   const state = stMoved && stWas ? t('ui.heading.wouldBecome', '{was} would become {now}', { was: statusWord(stWas), now: statusWord(st) }) : statusWord(st);
-  const words = `${before ? `${t('ui.heading.ifConfirm', 'If you confirm:')} ` : ''}${t('ui.heading.words', '{lead} {where}. {gauge} must reach {bar}, {state}.', { lead, where, gauge: tr(d.label), bar: d.bar, state })}${open} ${t('ui.heading.net', 'Safety net: {gauge} at least {bar}, {status}.', { gauge: tr(h.net.label), bar: h.net.bar, status: statusWord(statusOf(h.net)) })}`;
+  const words = `${before ? `${t('ui.heading.ifConfirm', 'If you confirm:')} ` : ''}${t('ui.heading.words', '{lead} {where}. {gauge} must reach {bar}, {state}.', { lead, where, gauge: plain(tr(d.label)), bar: d.bar, state })}${open} ${t('ui.heading.net', 'Safety net: {gauge} at least {bar}, {status}.', { gauge: plain(tr(h.net.label)), bar: h.net.bar, status: statusWord(statusOf(h.net)) })}`;
   return { html, words };
 }
 
@@ -100,5 +100,5 @@ export function badgeHtml(ai: 'open' | 'dependent', from?: 'open' | 'dependent',
     from && from !== ai
       ? t('ui.badge.nameMoved', 'Europe’s AI: {from} → {to} if you confirm. {hint}: what this means', { from: word(from), to: word(ai), hint })
       : t('ui.badge.name', 'Europe’s AI: {ai}. {hint}: what this means', { ai: word(ai), hint });
-  return `<span class="hl-sep" aria-hidden="true">·</span> <span class="hl-stall">${esc(plateau ? t('ui.badge.mustBeOpen', 'must be Open:') : t('ui.badge.ifStalls', 'If AI stalls:'))}</span> <button type="button" class="badge-btn ${ai}" data-badge data-coach="badge" title="${esc(hint)}" aria-label="${esc(name)}"><span class="badge-k">${esc(t('ui.badge.label', 'Europe’s AI'))}:</span> ${moved}<b>${esc(word(ai))}</b></button>`;
+  return `<span class="hl-sep" aria-hidden="true">·</span> <span class="hl-stall">${esc(plateau ? t('ui.badge.mustBeOpen', 'must be Open:') : t('ui.badge.ifStalls', 'If AI stalls:'))}</span> <button type="button" class="badge-btn ${ai}" data-badge data-coach="badge" title="${esc(hint)}" aria-label="${esc(name)}"><span class="badge-k">${esc(colon(t('ui.badge.label', 'Europe’s AI'), '').trimEnd())}</span> ${moved}<b>${esc(word(ai))}</b></button>`;
 }
