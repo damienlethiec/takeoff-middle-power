@@ -11,7 +11,7 @@ import { GAUGE_LABEL, GAUGE_SUB, TIPPING_LINE, TIPS, marginText, type TipId } fr
 import { moveWord } from '../data/effects';
 import { announce, focusOwnsKey, reducedMotion, setSingleKeyShortcuts, shortcutsOn, tryFocus } from './a11y';
 import { Coach } from './coach';
-import { $, ICON, andList, esc, kbd, signed } from './format';
+import { $, ICON, andList, esc, kbd, semiList, signed } from './format';
 import { WorldMap, type CityEvent, type MapEntry } from './map';
 import { modalOpen, setFocusFallback, wait } from './modal';
 import { showBreaking } from './screens/breaking';
@@ -27,7 +27,7 @@ import { FRIENDS } from '../data/friends';
 import { TUNING } from '../data/tuning';
 import { badgeHtml, headingLineHtml, safetyCaption, statusOf, statusWord } from './outlook';
 import { GICON, type Hidden } from './fx';
-import { lang, lcFirst, onLangChange, t, tc, th, tn, tr } from '../i18n';
+import { lang, lcFirst, onLangChange, plain, sentences, stop, t, tc, th, tn, tr } from '../i18n';
 import { bindLangMenu, chooseLang, langMenuHtml } from './lang';
 import { Feed } from './feed';
 import { Soundtrack } from './sound';
@@ -50,7 +50,9 @@ const zoneOf = (v: number) => {
       : { id: 'r', world: 'rupture', name: tc('zone.rupture', 'Rupture'), range: t('ui.zone.under30', 'under 30'), hint: t('ui.zone.hintRupture', 'Race from {n}', { n: r }) };
 };
 /** A gauge's name in the player's language. */
-const gaugeName = (k: GaugeKey) => tc(`gauge.${k}.label`, GAUGE_LABEL[k]);
+/** A gauge's name in a sentence (no soft hyphens); `gaugeLabel` is the name in its own slot, hyphenated to break on phones. */
+const gaugeName = (k: GaugeKey) => plain(tc(`gauge.${k}.label`, GAUGE_LABEL[k]));
+const gaugeLabel = (k: GaugeKey) => tc(`gauge.${k}.label`, GAUGE_LABEL[k]);
 type Vals = { aiPower: number; cooperation: number; confidence: number; margin: number; cohesion: number };
 type Live = { item: MapItem; kind: 'headline' | 'voice'; state: 'wait' | 'live' | 'gone'; until: number };
 /** A social event's move on the gauges, shown as a step at its time while the clock runs (v4). */
@@ -484,7 +486,7 @@ export class App {
     this.setPhase(played.length ? 'consequences' : 'paused');
     this.renderAll(true);
     const headAfter = tr(this.e.heading(this.s).text);
-    if (played.length) announce(`${this.headingWhy} ${failures.join(' ')} ${headAfter !== headBefore ? headAfter : ''}`);
+    if (played.length) announce(sentences(this.headingWhy, ...failures, headAfter !== headBefore ? headAfter : ''));
     // long enough to see the gauges move before the next six months begin
     await wait(reducedMotion() ? 600 : 1600);
   }
@@ -574,7 +576,7 @@ export class App {
     this.map.setThreats(now);
     this.renderGauges();
     if (fresh.length) {
-      announce(t('ui.app.sayThreat', 'New threat on the map: {list}.', { list: fresh.map((f) => `${tr(f.name)}, ${lcFirst(tr(f.stageWord))}`).join('; ') }));
+      announce(t('ui.app.sayThreat', 'New threat on the map: {list}.', { list: semiList(fresh.map((f) => `${tr(f.name)}, ${lcFirst(tr(f.stageWord))}`)) }));
       void this.tipWhilePaused('threat');
     }
   }
@@ -889,14 +891,14 @@ export class App {
     // one line, see fitSubs); the value, its change and a status chip; the bar with its marks; one caption.
     const gauge = (k: GaugeKey, coach: string) => `
       <section class="gauge g-${k}" data-key="${k}" data-coach="${coach}" aria-labelledby="gn-${k}">
-        <div class="g-head"><span class="g-ico" aria-hidden="true">${GICON[k]}</span><h3 class="g-name" id="gn-${k}">${esc(gaugeName(k))}</h3><span class="g-alerts" aria-hidden="true"></span>
+        <div class="g-head"><span class="g-ico" aria-hidden="true">${GICON[k]}</span><h3 class="g-name" id="gn-${k}">${esc(gaugeLabel(k))}</h3><span class="g-alerts" aria-hidden="true"></span>
           <button type="button" class="g-info" data-info="${k}" aria-label="${esc(t('ui.gauge.about', 'About {gauge}', { gauge: gaugeName(k) }))}" aria-describedby="gd-${k}" title="${esc(tc(`gauge.${k}.sub`, GAUGE_SUB[k]))}">?</button></div>
         <p class="g-sub" aria-hidden="true">${esc(tc(`gauge.${k}.sub`, GAUGE_SUB[k]))}</p>
         <div class="g-line" aria-hidden="true"><span class="g-val num"></span><span class="g-delta"></span><span class="g-after num"></span><span class="g-chip"></span></div>
         <div class="g-bar" aria-hidden="true">${k === 'cooperation' ? '<i class="zone-r"></i><i class="zone-a"></i><i class="zone-p"></i>' : ''}${k === 'aiPower' ? '<i class="g-tipzone"></i>' : ''}<i class="g-fill"></i><i class="g-band"></i><i class="g-ghost g-ghost-low" hidden></i><i class="g-ghost" hidden></i><i class="g-target"></i></div>
         <p class="g-cap" aria-hidden="true">${k === 'aiPower' ? `<span class="long">${esc(tr(TIPPING_LINE(tip)))}</span><span class="short">${esc(t('ui.gauge.tipShort', 'takeoff at {n}', { n: tip }))}</span>` : ''}</p>
         <p class="sr-only" id="gd-${k}"></p>
-        ${k === 'cooperation' || k === 'cohesion' ? `<p class="g-soon" hidden><b>${esc(gaugeName(k))}</b><span>${esc(t('ui.gauge.soon', 'On the dashboard from round {n}', { n: TUNING.reveal[k] }))}</span></p>` : ''}
+        ${k === 'cooperation' || k === 'cohesion' ? `<p class="g-soon" hidden><b>${esc(gaugeLabel(k))}</b><span>${esc(t('ui.gauge.soon', 'On the dashboard from round {n}', { n: TUNING.reveal[k] }))}</span></p>` : ''}
       </section>`;
     this.root.innerHTML = `
     <div class="game">
@@ -929,7 +931,7 @@ export class App {
         </section>
         <section class="heading-line" id="heading-line" data-coach="heading" aria-labelledby="hl-h">
           <h2 class="sr-only" id="hl-h">${esc(t('ui.heading.where', 'Where the world is heading'))}</h2>
-          <p class="hl-early">${esc(t('ui.heading.early', 'First, watch {a} and {b}. The rest of the world joins the dashboard next round.', { a: gaugeName('aiPower'), b: gaugeName('confidence') }))}</p>
+          <p class="hl-early">${esc(t('ui.heading.early', 'First, watch {a} and {b}. The other gauges join the dashboard in the next rounds.', { a: gaugeName('aiPower'), b: gaugeName('confidence') }))}</p>
           <p class="hl-text" id="hl-text" aria-hidden="true"></p>
           <p class="sr-only" id="hl-words"></p>
           <span class="hl-badge" id="hl-badge"></span>
@@ -1363,7 +1365,7 @@ export class App {
       if (al.innerHTML !== alerts) al.innerHTML = alerts;
       const words =
         g.key === 'aiPower'
-          ? `${t('ui.gauge.descAi', '{n} out of 100. It only goes up. At 80, AI takes off: it improves itself, too fast to steer, and the game ends.', { n: v })}${g.eta ? ` ${tr(g.eta)}` : ''}`
+          ? `${t('ui.gauge.descAi', '{n} out of 100. It only goes up. At 80, AI takes off: it improves itself, too fast to steer, and the game ends.', { n: v })}${g.eta ? ` ${stop(tr(g.eta))}` : ''}`
           : safety
             ? safety.audited
               ? t('ui.gauge.descAudited', '{n}, audited: the true value.', { n: v })
@@ -1392,7 +1394,7 @@ export class App {
               ? t('ui.gauge.upBetter', 'Up {n} this round, better.', { n })
               : t('ui.gauge.downWorse', 'Down {n} this round, worse.', { n });
       const ch = delta ? ` ${moveWords}` : '';
-      const desc = `${words}${g.key === 'aiPower' ? '' : sub}${zone}${tgt}${ch}${g.markers.length ? ` ${g.markers.map((m) => tr(m.text)).join('. ')}.` : ''}`;
+      const desc = `${words}${g.key === 'aiPower' ? '' : sub}${zone}${tgt}${ch}${g.markers.length ? ` ${g.markers.map((m) => stop(tr(m.text))).join(' ')}` : ''}`;
       const d = box.querySelector<HTMLElement>(`#gd-${g.key}`)!;
       if (d.textContent !== desc) d.textContent = desc;
       if (flash && delta) {

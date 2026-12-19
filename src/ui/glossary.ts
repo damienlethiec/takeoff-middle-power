@@ -8,7 +8,7 @@
 import { GLOSSARY, GLOSSARY_BY_ID, type GlossaryEntry } from '../data/glossary';
 import { has, lang, onLangChange, t, tc, tr } from '../i18n';
 import { announce } from './a11y';
-import { esc, link } from './format';
+import { colon, esc, link } from './format';
 
 /** A term and its definition in the player's language. */
 const term = (g: GlossaryEntry) => tc(`glossary.${g.id}.term`, g.term);
@@ -129,7 +129,7 @@ function show(b: HTMLButtonElement, open: boolean, how: 'hover' | 'focus' | 'pin
   if (how === 'pin') b.dataset.pinned = '1';
   place(b, box);
   const g = GLOSSARY_BY_ID[b.dataset.gl ?? ''];
-  if (how !== 'hover' && g) announce(`${term(g)}: ${def(g)}`);
+  if (how !== 'hover' && g) announce(colon(term(g), def(g)));
 }
 
 const termOf = (el: EventTarget | null) => (el as HTMLElement | null)?.closest?.<HTMLButtonElement>('.gl-term') ?? null;

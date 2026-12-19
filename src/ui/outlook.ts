@@ -9,7 +9,7 @@
 
 import type { HeadingView, OutlookGauge, WorldId } from '../engine/types';
 import { t, th, tr } from '../i18n';
-import { esc } from './format';
+import { colon, esc } from './format';
 
 /** A target's status, from the low end for AI safety ("could be as low as" must reach it). */
 export type Status = 'on track' | 'short';
@@ -100,5 +100,5 @@ export function badgeHtml(ai: 'open' | 'dependent', from?: 'open' | 'dependent',
     from && from !== ai
       ? t('ui.badge.nameMoved', 'Europe’s AI: {from} → {to} if you confirm. {hint}: what this means', { from: word(from), to: word(ai), hint })
       : t('ui.badge.name', 'Europe’s AI: {ai}. {hint}: what this means', { ai: word(ai), hint });
-  return `<span class="hl-sep" aria-hidden="true">·</span> <span class="hl-stall">${esc(plateau ? t('ui.badge.mustBeOpen', 'must be Open:') : t('ui.badge.ifStalls', 'If AI stalls:'))}</span> <button type="button" class="badge-btn ${ai}" data-badge data-coach="badge" title="${esc(hint)}" aria-label="${esc(name)}"><span class="badge-k">${esc(t('ui.badge.label', 'Europe’s AI'))}:</span> ${moved}<b>${esc(word(ai))}</b></button>`;
+  return `<span class="hl-sep" aria-hidden="true">·</span> <span class="hl-stall">${esc(plateau ? t('ui.badge.mustBeOpen', 'must be Open:') : t('ui.badge.ifStalls', 'If AI stalls:'))}</span> <button type="button" class="badge-btn ${ai}" data-badge data-coach="badge" title="${esc(hint)}" aria-label="${esc(name)}"><span class="badge-k">${esc(colon(t('ui.badge.label', 'Europe’s AI'), '').trimEnd())}</span> ${moved}<b>${esc(word(ai))}</b></button>`;
 }

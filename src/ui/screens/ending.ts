@@ -4,8 +4,8 @@
 // "Back home, <year>" (the year the game ended): a last word from each of the three friends (Léa, your mother, Malik).
 
 import type { EndingView } from '../../engine/types';
-import { lang, t, tc, th, tr } from '../../i18n';
-import { ICON, chips, esc, kbd, link, provTag, signed } from '../format';
+import { lang, plain, stop, t, tc, th, tr, ucFirst } from '../../i18n';
+import { ICON, basisRef, chips, colon, colonHtml, esc, kbd, link, provTag, signed } from '../format';
 import { friendName, friendPortrait, moodWord } from '../friends';
 import { FRIENDS } from '../../data/friends';
 import { ENDING_BY_ID } from '../../data/endings';
@@ -22,10 +22,10 @@ function gaugeRow(g: EndingView['gauges'][number]): string {
       ? `<i class="eg-mark ${g.targetKind}" style="left:${pct(g.target)}" aria-hidden="true"></i><span class="eg-mark-l ${g.targetKind}" style="left:${pct(g.target)}" aria-hidden="true">${esc(kindWord)} ${g.target}</span>`
       : '';
   const verdict = g.met === null ? '' : g.met ? `<span class="eg-v yes">${ICON.check}${esc(t('ui.end.met', 'met'))}</span>` : `<span class="eg-v no">${ICON.cross}${esc(t('ui.end.missed', 'missed'))}</span>`;
-  const label = tr(g.label);
+  const label = plain(tr(g.label));
   const seen = g.seen ? tr(g.seen) : '';
   const target = g.target !== null ? (g.targetKind === 'tipping' ? t('ui.end.wordsTipping', 'takeoff {n}', { n: g.target }) : g.targetKind === 'goal' ? t('ui.end.wordsGoal', 'goal {n}', { n: g.target }) : t('ui.end.wordsFloor', 'floor {n}', { n: g.target })) : '';
-  const words = `${label}: ${g.value}${seen ? ` (${seen})` : ''}${target ? `, ${target}` : ''}${g.met === null ? '' : `, ${g.met ? t('ui.end.met', 'met') : t('ui.end.missed', 'missed')}`}.`;
+  const words = stop(colon(label, `${g.value}${seen ? ` (${seen})` : ''}${target ? `, ${target}` : ''}${g.met === null ? '' : `, ${g.met ? t('ui.end.met', 'met') : t('ui.end.missed', 'missed')}`}`));
   return `<li class="eg">
     <span class="eg-name">${esc(label)} <b class="num">${g.value}</b>${seen ? ` <small>${esc(seen)}</small>` : ''} ${verdict}</span>
     <span class="eg-bar" role="img" aria-label="${esc(words)}"><i class="eg-fill k-${g.key}" style="width:${pct(g.value)}"></i>${mark}</span>
@@ -41,7 +41,7 @@ function threatLine(x: EndingView['threats'][number]): string {
       ? t('ui.end.neverStruckReady', 'never struck; you were ready')
       : t('ui.end.neverStruck', 'never struck');
   const by = !x.prepared && x.struck ? ` · ${t('ui.end.wouldHavePrepared', '{names} would have prepared Europe', { names: tr(x.by) })}` : '';
-  return `<li class="${x.prepared ? 'yes' : 'no'}">${x.prepared ? ICON.check : ICON.cross}<span><b>${esc(tr(x.name))}</b>: ${esc(what)}${esc(by)}.</span></li>`;
+  return `<li class="${x.prepared ? 'yes' : 'no'}">${x.prepared ? ICON.check : ICON.cross}<span>${colonHtml(`<b>${esc(tr(x.name))}</b>`, esc(stop(`${what}${by}`)))}</span></li>`;
 }
 
 export function renderEnding(root: HTMLElement, v: EndingView, onAgain: () => void): void {
@@ -91,7 +91,7 @@ export function renderEnding(root: HTMLElement, v: EndingView, onAgain: () => vo
     <section class="end-story" aria-labelledby="st-h">
       <h2 id="st-h">${esc(t('ui.end.world', 'The world in {year}', { year: v.year }))}</h2>
       <p>${esc(tr(v.story))}</p>
-      <p class="muted small">${th('ui.end.scenario', 'Scenario: {source}. Basis: {basis}.', { source: link(v.source), basis: `<span lang="en">${esc(v.basis.ref)}</span>` })}</p>
+      <p class="muted small">${th('ui.end.scenario', 'Scenario: {source}. Basis: {basis}.', { source: link(v.source), basis: `<span lang="en">${esc(basisRef(v.basis))}</span>` })}</p>
     </section>
     ${
       v.friends.length
@@ -119,7 +119,7 @@ export function renderEnding(root: HTMLElement, v: EndingView, onAgain: () => vo
           : `<p class="reveal-big">${th('ui.end.claimed', 'The labs claimed AI safety {claim}; you had verified {low}. It was {truth}.', { claim: `<b class="num">${v.reveal.estimate}</b>`, low: `<b class="num">${v.reveal.low}</b>`, truth: `<b class="num">${v.reveal.truth}</b>` })}</p>
              <p>${esc(v.reveal.truth < v.reveal.estimate ? t('ui.end.gap', 'The labs’ claims made AI look {n} points safer than it was.', { n: v.reveal.estimate - v.reveal.truth }) : t('ui.end.noGap', 'The claims were right: AI was as safe as the labs said.'))} ${esc(t('ui.end.uncertainty', 'The gap between what the labs claimed and what you verified was your uncertainty: oversight (the AI Office, inspections, audits) grows the verified part.'))}</p>`
       }
-      ${v.reveal.widened.length ? `<h3>${esc(t('ui.end.shrank', 'What shrank the verified part'))}</h3><ul class="cf">${v.reveal.widened.map((w) => `<li>${esc(tr(w))}</li>`).join('')}</ul>` : ''}
+      ${v.reveal.widened.length ? `<h3>${esc(t('ui.end.shrank', 'What shrank the verified part'))}</h3><ul class="cf">${v.reveal.widened.map((w) => `<li>${esc(ucFirst(tr(w)))}</li>`).join('')}</ul>` : ''}
       <p>${th('ui.end.pace', 'The AI pace was {pace}.', { pace: `<b>${esc(tr(v.reveal.paceText))}</b>` })}</p>
       ${v.reveal.unreadLeaks.length ? `<h3>${esc(t('ui.end.unread', 'The leaks you could not read'))}</h3><ul class="leaks">${leaks(v.reveal.unreadLeaks)}</ul>` : `<p>${esc(t('ui.end.allRead', 'You read every leak.'))}</p>`}
       ${v.reveal.readLeaks.length ? `<details><summary>${esc(t('ui.end.read', 'The leaks you read ({n})', { n: v.reveal.readLeaks.length }))}</summary><ul class="leaks">${leaks(v.reveal.readLeaks)}</ul></details>` : ''}

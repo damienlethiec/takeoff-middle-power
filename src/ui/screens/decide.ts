@@ -13,9 +13,9 @@ import type { EngineApi } from '../../engine/api';
 import type { CardView, GameState, Pick, PreviewView, ThreatView } from '../../engine/types';
 import { CARD_BY_ID, FAMILIES, type Face } from '../../data/cards';
 import { impactWords } from '../../data/effects';
-import { onLangChange, t, tc, tn, tr } from '../../i18n';
+import { onLangChange, sentences, stop, t, tc, tn, tr, trIn } from '../../i18n';
 import { announce, reducedMotion } from '../a11y';
-import { ICON, chips, esc, factBox, kbd, provTag } from '../format';
+import { ICON, basisRef, chips, colon, colonHtml, esc, factBox, kbd, provTag } from '../format';
 import { FAMILY_ICON, GICON, faceHtml, faceWords, joinOf, type Hidden } from '../fx';
 import { glossed } from '../glossary';
 import { modalOpen, openModal, wait } from '../modal';
@@ -80,7 +80,11 @@ function faceOf(c: CardView, option: string | undefined): Face[] {
 const oddsClass = (c: CardView) => (c.odds ? (c.odds.word === 'Likely to work' ? 'likely' : c.odds.word === 'Uncertain' ? 'uncertain' : 'long') : '');
 const oddsFull = (c: CardView) =>
   c.odds
-    ? `<span class="pc-odds o-${oddsClass(c)}"><b>${esc(tr(c.odds.word))}</b>${c.odds.why.length ? `<span class="pc-odds-why">: ${esc(c.odds.why.map(tr).join(t('ui.list.separator', ', ')))}</span>` : ''}</span>`
+    ? `<span class="pc-odds o-${oddsClass(c)}">${
+        c.odds.why.length
+          ? colonHtml(`<b>${esc(tr(c.odds.word))}</b>`, `<span class="pc-odds-why">${esc(c.odds.why.map((w) => trIn('engine.odds.', w)).join(t('ui.list.separator', ', ')))}</span>`)
+          : `<b>${esc(tr(c.odds.word))}</b>`
+      }</span>`
     : '';
 
 function cardHtml(x: Tile, o: { selected: boolean; recommended: boolean; fresh: boolean; lever: Tile | null; hidden?: Hidden }): string {
@@ -141,7 +145,7 @@ async function showDetails(x: Tile, o: { selected: boolean; lever: Tile | null; 
      ${!o.selected && o.lever ? `<p class="bad-text">${GICON.lock} ${esc(leverLine(o.lever))}</p>` : !c.playable && !o.selected && c.reason ? `<p class="bad-text">${GICON.lock} ${esc(tr(c.reason))}</p>` : ''}
      ${c.example ? factBox(c.example, t('ui.card.example', 'Real-world example')) : ''}
      ${c.costLine ? factBox(c.costLine, t('ui.card.realCost', 'What this costs in the real world')) : ''}
-     <p class="muted small">${esc(t('ui.basis.basedOn', 'Based on:'))} <span lang="en">${esc(c.basis.ref)}</span>.</p>
+     <p class="muted small">${esc(t('ui.basis.basedOn', 'Based on:'))} <span lang="en">${esc(stop(basisRef(c.basis)))}</span></p>
      <div class="row-btns"><button type="button" class="btn-primary" data-primary data-escape data-action="ok">${esc(t('ui.card.back', 'Back to the cards'))} ${kbd('esc')}</button></div>`,
     { closeX: true, cls: 'info card-details', overlayCls: 'card-ov', label: title, describedBy: '.proposal' },
   );
@@ -309,20 +313,25 @@ export async function showDecision(e: EngineApi, s: GameState, date: string, vie
     }
     const lever = leverTakenBy(x, picks);
     if (lever) {
-      announce(`${titleOf(x)}: ${leverLine(lever)}`);
+      announce(colon(titleOf(x), leverLine(lever)));
       return false;
     }
     if (!c.playable) {
-      announce(`${titleOf(x)}: ${c.reason ? tr(c.reason) : t('ui.decide.notAvailable', 'not available')}`);
+      announce(colon(titleOf(x), c.reason ? tr(c.reason) : t('ui.decide.notAvailable', 'not available')));
       return false;
     }
     picks.push({ id: c.id as Pick['id'], ...(option ? { option } : {}) });
     const pv = e.preview(s, picks);
-    const turn = pv.worldAfter !== pv.worldBefore ? ` ${t('ui.decide.sayTurn', 'The world would turn from {from} to {to}.', { from: tr(pv.worldBefore), to: tr(pv.worldAfter) })}` : '';
+    const turn = pv.worldAfter !== pv.worldBefore ? t('ui.decide.sayTurn', 'The world would turn from {from} to {to}.', { from: tr(pv.worldBefore), to: tr(pv.worldAfter) }) : '';
     // a card that moves no gauge (the independent audit) says nothing about effects, not an empty sentence
-    const moves = pv.impacts.length ? ` ${pv.impacts.map((m) => tr(impactWords(m))).join(', ')}.` : '';
+    const moves = pv.impacts.length ? stop(pv.impacts.map((m) => tr(impactWords(m))).join(', ')) : '';
     announce(
-      `${t('ui.decide.saySelectedCard', 'Selected {name}.', { name: titleOf(x) })}${moves}${turn} ${pv.influenceAfter > 0 ? t('ui.decide.sayAnother', 'You can add another card, or Tab to Confirm.') : t('ui.decide.sayConfirm', 'Tab to Confirm.')}`,
+      sentences(
+        t('ui.decide.saySelectedCard', 'Selected {name}.', { name: titleOf(x) }),
+        moves,
+        turn,
+        pv.influenceAfter > 0 ? t('ui.decide.sayAnother', 'You can add another card, or Tab to Confirm.') : t('ui.decide.sayConfirm', 'Tab to Confirm.'),
+      ),
     );
     return true;
   };

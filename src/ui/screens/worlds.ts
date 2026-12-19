@@ -8,7 +8,7 @@ import { ENDING_BY_ID, WORLDS } from '../../data/endings';
 import { SOURCES } from '../../data/sources';
 import { TUNING as T } from '../../data/tuning';
 import type { EuropeAi, HeadingView, WorldId } from '../../engine/types';
-import { t, tc, th, tr } from '../../i18n';
+import { plain, t, tc, th, tr } from '../../i18n';
 import { esc, kbd, link } from '../format';
 import { openModal } from '../modal';
 import { statusOf, statusWord, worldChip } from '../outlook';
@@ -17,7 +17,7 @@ import { aiWord } from './info';
 const ORDER: WorldId[] = ['pause', 'race', 'rupture', 'plateau_open', 'plateau_labs'];
 
 const worldName = (w: WorldId) => tc(`world.${w}.name`, WORLDS[w].name);
-const gaugeName = (k: keyof typeof GAUGE_LABEL) => tc(`gauge.${k}.label`, GAUGE_LABEL[k]);
+const gaugeName = (k: keyof typeof GAUGE_LABEL) => plain(tc(`gauge.${k}.label`, GAUGE_LABEL[k]));
 const endingTitle = (w: WorldId, k: 'good' | 'bad') => `<i>${esc(tc(`ending.${WORLDS[w][k]}.title`, ENDING_BY_ID[WORLDS[w][k]].title))}</i>`;
 
 /** "Washington’s oversight committee would vote 6–4 to slow down…" */

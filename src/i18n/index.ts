@@ -94,6 +94,12 @@ export function t(key: string, en: string, vars?: Vars): string {
   return fill(translated(key) ?? untranslated(en), vars);
 }
 
+/** One of the engine's templates (src/i18n/templates.ts) filled by the UI, in the current language: the UI's own
+ *  composed text uses the same punctuation as the engine's ("{name}: {what}", "{a}; {b}"). */
+export function tpl(key: keyof typeof TEMPLATES & string, vars: Vars): string {
+  return fill(translated(key) ?? untranslated(TEMPLATES[key]), vars);
+}
+
 /** A UI string with plural forms, chosen by `n` (also available as {n}). */
 export function tn(key: string, n: number, forms: { one: string; other: string }, vars: Vars = {}): string {
   const all = { n, ...vars };
@@ -148,6 +154,37 @@ export function tc(key: string, en: string): string {
   if (current === 'en') return en;
   return translated(key) ?? tr(en);
 }
+
+/** The key of an English entry among the keys that start with `prefix`, translated: for a string that has several
+ *  meanings under several keys ("Protest": a button's verb, a feed label's noun), so each use site gets its own. */
+const scoped = new Map<string, string | null>();
+export function trIn(prefix: string, en: string | null | undefined): string {
+  if (en === null || en === undefined) return '';
+  if (current === 'en') return en;
+  const id = `${prefix}\u0000${en}`;
+  if (!scoped.has(id)) scoped.set(id, Object.entries(englishEntries()).find(([k, v]) => k.startsWith(prefix) && v === en)?.[0] ?? null);
+  const key = scoped.get(id);
+  return key ? tc(key, en) : tr(en);
+}
+
+/** Text without soft hyphens (U+00AD): a label hyphenated to break on narrow screens, used inside a sentence. */
+export const plain = (s: string) => s.replace(/\u00ad/g, '');
+
+/** The first letter capitalised, for a part that starts a line ("anti-AI protests…" → "Anti-AI protests…"). */
+export const ucFirst = (s: string) => s.replace(/^(\p{Ll})/u, (c) => c.toUpperCase());
+
+/** A sentence that ends with a full stop (unless it already ends with one, a question or an exclamation mark). */
+export const stop = (s: string) => {
+  const x = s.trim();
+  return !x || /[.!?…]["”»“’)]*$/u.test(x) ? x : `${x}.`;
+};
+
+/** Sentences joined with one space; empty parts leave no stray space or punctuation. */
+export const sentences = (...parts: (string | null | undefined | false)[]) =>
+  parts
+    .map((p) => (p ? p.trim() : ''))
+    .filter(Boolean)
+    .join(' ');
 
 /** A word lowered for the middle of a sentence ("Watch" → "watch"); German keeps its capitals (nouns). */
 export const lcFirst = (s: string) => (current === 'de' ? s : s.replace(/^(\p{Lu})(?=\p{Ll})/u, (c) => c.toLowerCase()));

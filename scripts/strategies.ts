@@ -124,7 +124,7 @@ function chipValue(v: RequestView, side: Side, w: { coop: number; conf: number; 
         if (m) gauge(LABEL_KEY[m[1]] ?? '', (m[2] === 'up' ? 1 : -1) * FELT[m[3] as SizeWord], false);
         else if (inf) gauge('influence', (inf[1] === '+' ? 1 : -1) * Number(inf[2]));
         else if (/less verified$/.test(part)) gauge('margin', -2);
-        else if (/more verified$/.test(part)) gauge('margin', 2);
+        else if (/(more verified|verified part unchanged)$/.test(part)) gauge('margin', 2);
       }
       continue;
     }

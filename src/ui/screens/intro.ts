@@ -6,7 +6,7 @@
 import { BUILT_ON, GAUGE_LABEL, INTRO } from '../../data/copy';
 import type { GaugeKey } from '../../engine/types';
 import { t, tc, type AnyLang } from '../../i18n';
-import { esc, factBox, kbd, link, provLabel } from '../format';
+import { colonHtml, esc, factBox, kbd, link, provLabel } from '../format';
 import { friendPortrait } from '../friends';
 import { chooseLang, langRowHtml, offerHtml, offeredLang } from '../lang';
 import { announce } from '../a11y';
@@ -19,7 +19,7 @@ function builtOn(): string {
   const B = BUILT_ON;
   const kinds = ['real', 'ai2027', 'cfg', 'e2031', 'game'] as const;
   return `<section class="built-on" aria-labelledby="built-on-h"><h3 id="built-on-h">${esc(tc('builtOn.title', B.title))}</h3><ul>${B.scenarios
-    .map((x, i) => `<li><b>${link(x.source, x.name)}</b> (<span lang="en">${esc(x.by)}</span>): ${esc(tc(`builtOn.scenarios.${i}.what`, x.what))}</li>`)
+    .map((x, i) => `<li>${colonHtml(`<b>${link(x.source, x.name)}</b> (<span lang="en">${esc(x.by)}</span>)`, esc(tc(`builtOn.scenarios.${i}.what`, x.what)))}</li>`)
     .join('')}</ul><p>${esc(tc('builtOn.calendar.text', B.calendar.text))} (${link(B.calendar.source, tc('builtOn.calendar.linkText', B.calendar.linkText))})</p><p>${esc(tc('builtOn.tagsText', B.tagsText))} ${kinds
     .map((k) => `<span class="tag prov p-${k}">${esc(provLabel(k))}</span>`)
     .join(' ')}</p></section>`;

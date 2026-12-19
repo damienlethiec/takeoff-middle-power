@@ -1941,7 +1941,8 @@ export function advisor(s: GameState): AdvisorView {
       text = `The window is open now and closes soon. ${name} turns this crisis into progress.`;
       break;
     case 'coop':
-      text = pausePath
+      // the words follow the zone the gauge shows (the weights above follow the heading's path): "breaking apart" only in a Rupture
+      text = zoneOf(coop) !== 'rupture'
         ? `A pause between the superpowers is the calmest world we can reach, and it lowers every bar. ${name} brings Washington and Beijing closer.`
         : `Washington and Beijing are breaking apart, the hardest world to end well. ${name} would pull them back.`;
       break;
@@ -2007,7 +2008,7 @@ export function ending(s: GameState): EndingView {
   const nv = val(w.net);
   const dOk = dv >= w.target;
   const nOk = nv >= w.floor;
-  const tail = `: ${def.title.charAt(0).toLowerCase()}${def.title.slice(1)}.`;
+  const tail = `: ${def.title}.`;
   let sentence: string;
   if (needsOpen(world) && s.europeAi !== 'open') sentence = `${wd.how}, and Europe had no models of its own to fall back on${tail}`;
   else if (!dOk) sentence = `${wd.how}. ${label(w.decides)} was ${dv}${withSeen(w.decides)}, below the ${w.target} ${WORLD_NOUN[world]} needs${tail}`;
@@ -2032,7 +2033,7 @@ export function ending(s: GameState): EndingView {
     const p = T.worlds.pause;
     const pauseGood = c.truth >= p.target && s.cohesion >= p.floor;
     cf.push(
-      `With ${GAUGE_LABEL.cooperation} at ${T.zones.pause} or more at takeoff (you had ${val('cooperation')}), the superpowers would have paused, and ${GAUGE_LABEL.confidence} ${p.target} would have been enough${pauseGood ? `: ${ENDING_BY_ID.licensed_utopia.title.toLowerCase()}` : ''}.`,
+      `With ${GAUGE_LABEL.cooperation} at ${T.zones.pause} or more at takeoff (you had ${val('cooperation')}), the superpowers would have paused, and ${GAUGE_LABEL.confidence} ${p.target} would have been enough${pauseGood ? `: ${ENDING_BY_ID.licensed_utopia.title}` : ''}.`,
     );
   }
   if (s.committee?.outcome === 'race' && !s.flags.includes('pause_call') && s.committee.slowdown + 1 >= T.committee.needed)

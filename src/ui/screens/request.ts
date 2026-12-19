@@ -9,10 +9,10 @@
 
 import type { AnswerView, RequestOutcome, RequestView, Side } from '../../engine/types';
 import { announce, reducedMotion, tryFocus } from '../a11y';
-import { t, tc, th, tr } from '../../i18n';
+import { sentences, stop, t, tc, th, tr } from '../../i18n';
 import { GAUGE_LABEL } from '../../data/copy';
 import type { Chip } from '../../engine/types';
-import { chips, esc, kbd, link, provTag } from '../format';
+import { basisRef, chips, esc, kbd, link, provTag } from '../format';
 import type { Hidden } from '../fx';
 import { glossed } from '../glossary';
 import { openModal, wait } from '../modal';
@@ -40,16 +40,16 @@ function answerWords(a: AnswerView, hidden?: Hidden): string {
   if (a.why) parts.push(t('ui.request.cost', 'Cost: {why}', { why: tr(a.why) }));
   if (a.tag === 'safety') parts.push(safetyTag());
   if (a.tag === 'claim') parts.push(claimTag());
-  return parts.join('. ');
+  return sentences(...parts.map(stop));
 }
 
 function answerButton(a: AnswerView, hidden?: Hidden): string {
   const arrow = a.side === 'left' ? '←' : '→';
   const tag = a.tag === 'safety' ? `<span class="ans-tag safety">${esc(safetyTag())}</span>` : a.tag === 'claim' ? `<span class="ans-tag claim">${esc(claimTag())}</span>` : '';
   // named by its content: the label, then the effects in words (the chips are hidden from screen readers, which hear the words)
-  const words = `. ${answerWords(a, hidden)}`;
+  const words = ` ${answerWords(a, hidden)}`;
   return `<button type="button" class="ans ans-${a.side}" data-side="${a.side}" aria-keyshortcuts="Arrow${a.side === 'left' ? 'Left' : 'Right'}">
-    <span class="ans-top"><kbd aria-hidden="true">${arrow}</kbd><span class="ans-label">${esc(tr(a.label))}</span><span class="sr-only">${esc(words)}</span></span>
+    <span class="ans-top"><kbd aria-hidden="true">${arrow}</kbd><span class="ans-label">${esc(tr(a.label))}<span class="sr-only">.</span></span><span class="sr-only">${esc(words)}</span></span>
     <span class="ans-chips" aria-hidden="true">${a.chips.length ? chips(a.chips, false, (c) => joinOfChip(c, hidden)) : `<span class="chip flat">${esc(noChange())}</span>`}</span>
     ${a.world ? `<span class="ans-world" aria-hidden="true">${esc(t('ui.request.ifTipped', 'If takeoff happened now: {world}', { world: tr(a.world) }))}</span>` : ''}
     ${a.why ? `<span class="ans-why" aria-hidden="true">${th('ui.request.cost', 'Cost: {why}', { why: `<span class="ans-why-t">${esc(tr(a.why))}</span>` })}</span>` : ''}
@@ -89,7 +89,7 @@ function requestHtml(v: RequestView, date: string, hidden?: Hidden): string {
     <p class="req-text" id="req-text">${esc(t('ui.quote.open', '“'))}${glossed(v.text, seen)}${esc(t('ui.quote.close', '”'))}</p>
     ${costsInfluence(v) ? '' : `<p class="req-free">${esc(t('ui.request.free', 'Free of Influence: the cost is in the answer.'))}</p>`}
     <div class="req-answers" role="group" aria-label="${esc(t('ui.request.yourAnswer', 'Your answer'))}">${answerButton(v.left, hidden)}${answerButton(v.right, hidden)}</div>
-    <details class="learn"><summary>${esc(t('ui.request.learnMore', 'Learn more'))}</summary><p>${glossed(v.learnMore.text, seen)}</p><p class="src">${esc(t('ui.fact.source', 'Source:'))} ${link(v.learnMore.source)}</p><p class="basis">${esc(basis)} <span lang="en">${esc(v.basis.ref)}</span>.</p></details>
+    <details class="learn"><summary>${esc(t('ui.request.learnMore', 'Learn more'))}</summary><p>${glossed(v.learnMore.text, seen)}</p><p class="src">${esc(t('ui.fact.source', 'Source:'))} ${link(v.learnMore.source)}</p><p class="basis">${esc(basis)} <span lang="en">${esc(stop(basisRef(v.basis, true)))}</span></p></details>
     <p class="req-hint" aria-hidden="true">${th('ui.request.hint', 'Click an answer, swipe the card, or press {left} {right} (once to look, twice to answer).', { left: '<kbd>←</kbd>', right: '<kbd>→</kbd>' })}</p>
   </div>`;
 }
@@ -211,7 +211,10 @@ export async function showRequest(v: RequestView, date: string, answer: (side: S
     c.innerHTML = outcomeHtml(v, a, outcome, date, datelineId);
     c.style.setProperty('--reaction-ms', `${REACTION_MS}ms`);
     tryFocus(m.el.querySelector('[data-primary]'));
-    const moved = outcome.chips.map((x) => `${x.tone === 'up' ? t('ui.chip.plus', 'Plus:') : t('ui.chip.minus', 'Minus:')} ${tr(x.text)}`).join(', ');
+    // a delayed cost says "Later:" itself, so it takes no Plus / Minus before it
+    const moved = outcome.chips.length
+      ? outcome.chips.map((x) => (/^Later: /.test(x.text) ? tr(x.text) : `${x.tone === 'up' ? t('ui.chip.plus', 'Plus:') : t('ui.chip.minus', 'Minus:')} ${tr(x.text)}`)).join(', ')
+      : noChange();
     announce(t('ui.request.sayAnswered', 'You answered {label}. {name}: {reaction} {moved}.', { label: tr(a.label), name: charName(v), reaction: tr(outcome.reaction), moved }));
     since = Date.now();
     closeTimer = setTimeout(closeNow, REACTION_MS);
@@ -249,7 +252,7 @@ export async function showRequest(v: RequestView, date: string, answer: (side: S
     }
   });
   enableSwipe(card(), (s) => look(s, false), (s) => void choose(s));
-  announce(t('ui.request.sayArrives', '{name}, {role}, has a request. The clock is stopped.', { name: charName(v), role: charRole(v) }));
+  announce(t('ui.request.sayArrives', '{name} has a request. {role}. The clock is stopped.', { name: charName(v), role: charRole(v) }));
   // after focus has moved into the card (openModal does it on the next frame)
   if (onOpen) requestAnimationFrame(() => requestAnimationFrame(() => void onOpen()));
 

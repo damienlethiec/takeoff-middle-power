@@ -2,7 +2,9 @@
 
 import { provenanceOf, type Provenance } from '../data/basis';
 import type { Basis, Chip, Fact, Impact, Source } from '../engine/types';
-import { lang, t, tr } from '../i18n';
+import { SOURCES } from '../data/sources';
+import { lang, t, tpl, tr } from '../i18n';
+import { fill } from '../i18n/match';
 
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -57,7 +59,25 @@ export const provLabel = (kind: Provenance): string =>
  *  whole tag, so it reads the same for screen readers; the title gives the reference (in English). */
 export function provTag(b: Basis): string {
   const p = provenanceOf(b);
-  return `<span class="tag prov p-${p.kind}" title="${esc(b.ref)}">${esc(provLabel(p.kind))}</span>`;
+  return `<span class="tag prov p-${p.kind}" title="${esc(basisRef(b))}">${esc(provLabel(p.kind))}</span>`;
+}
+
+/** "Name: what", with the language's own colon (French puts a no-break space before it). */
+export const colon = (name: string, what: string): string => tpl('engine.colon', { name, what });
+/** The same with HTML parts (they must be safe HTML). */
+export const colonHtml = (name: string, what: string): string => fill(esc(tpl('engine.colon', { name: '{name}', what: '{what}' })), { name, what });
+
+/** "A; B; C", with the language's own semicolon. */
+export const semiList = (items: string[]): string => items.reduce((a, b) => tpl('engine.list.semicolon', { a, b }));
+
+/** A `basis` reference as players read it (in English, under "Based on:"): no source id ("aiOffice: the AI Office…"
+ *  → "the AI Office…"), curly quotes. `drop`: the scenario's name when the line before already says it ("This request
+ *  echoes AI 2027: …"). */
+export function basisRef(b: Basis, drop = false): string {
+  let r = b.ref.replace(/^([a-z][A-Za-z0-9]*): /, (m, id: string) => (id in SOURCES ? '' : m));
+  if (drop) r = r.replace(/^(AI 2027|CFG|Europe 2031), |^Game device: /, '');
+  r = r.replace(/"([^"]*)"/g, '“$1”');
+  return r.charAt(0).toUpperCase() + r.slice(1);
 }
 
 /** "A", "A and B", "A, B and C", in the player's language. */

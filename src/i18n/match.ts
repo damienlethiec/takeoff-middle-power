@@ -111,7 +111,10 @@ export function makeMatcher(
   function part(name: string, x: string): string | null {
     if (NUMERIC_PLACEHOLDERS.has(name)) return NUM.test(x) ? x : null;
     if (NUM.test(x)) return NUMBER_OR_TEXT_PLACEHOLDERS.has(name) ? x : null;
-    return COMPOSED_PLACEHOLDERS.has(name) ? resolve(x) : exactOf(x);
+    if (COMPOSED_PLACEHOLDERS.has(name)) return resolve(x);
+    // a name inside a sentence: no soft hyphens (a gauge's label is hyphenated to break in its own slot)
+    const v = exactOf(x);
+    return v === null ? null : v.replace(/\u00ad/g, '');
   }
 
   function tryTemplate(t: Template, s: string): Record<string, string> | null {
@@ -146,16 +149,31 @@ export function makeMatcher(
     return go(1, p[0].length) ? vars : null;
   }
 
+  /** A threat's name inside a sentence: lower case, as the engine writes most of them ("Protects against model
+   *  theft"), also when the English keeps a capital for an acronym ("AI incident"), so every threat reads the same;
+   *  a name that starts the sentence takes a capital. German keeps its nouns' capitals. */
+  function caseNames(tpl: string, vars: Record<string, string>): Record<string, string> {
+    if (!('threat' in vars) || !opts.lowerFirst) return vars;
+    const at = tpl.indexOf('{threat}');
+    if (at < 0) return vars;
+    const starts = /(^|[.!?:]\s*)$/u.test(tpl.slice(0, at)) && !/:\s*$/u.test(tpl.slice(0, at));
+    const v = vars.threat;
+    return { ...vars, threat: starts ? v.charAt(0).toUpperCase() + v.slice(1) : lcFirst(v) };
+  }
+
   function render(t: Template, vars: Record<string, string>, enVars: Record<string, string>): string {
+    const out = (tpl: string) => fill(tpl, caseNames(tpl, vars));
     let tpl: string | undefined;
     if (t.plural) {
-      const n = Number(String(Object.entries(enVars).find(([k]) => NUMERIC_PLACEHOLDERS.has(k))?.[1] ?? '').replace('−', '-'));
+      // the count: a number of rounds when the template has one ("Influence −1 for the next 2 rounds"), else the first number
+      const count = 'rounds' in enVars ? enVars.rounds : Object.entries(enVars).find(([k]) => NUMERIC_PLACEHOLDERS.has(k))?.[1];
+      const n = Number(String(count ?? '').replace('−', '-'));
       const cat = Number.isFinite(n) ? opts.plural(Math.abs(n)) : 'other';
       tpl = lookup(`${t.plural}.${cat}`) ?? lookup(`${t.plural}.other`);
-      if (tpl === undefined) return fill(opts.untranslated(entries[t.key]), vars);
+      if (tpl === undefined) return out(opts.untranslated(entries[t.key]));
     } else tpl = lookup(t.key);
-    if (tpl === undefined) return fill(opts.untranslated(entries[t.key]), vars);
-    return fill(tpl, vars);
+    if (tpl === undefined) return out(opts.untranslated(entries[t.key]));
+    return out(tpl);
   }
 
   function viaTemplate(s: string): string | null {
